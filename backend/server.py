@@ -1,56 +1,111 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
 from typing import List
-import uuid
-from datetime import datetime
+
+# Import our database and models
+from database import (
+    db, 
+    create_indexes,
+    users_collection,
+    beneficiaries_collection,
+    projects_collection,
+    applications_collection,
+    documents_collection,
+    progress_tracking_collection,
+    financial_tracking_collection,
+    audit_logs_collection
+)
+from models import (
+    UserRole,
+    ProjectCategory,
+    ProjectStatus,
+    VerificationStatus,
+    WorkflowStatus,
+    BeneficiaryStatus
+)
 
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(
+    title="PM-AJAY GIA Beneficiary Management System",
+    description="AI-Powered system for managing PM-AJAY GIA beneficiaries, projects, and applications",
+    version="1.0.0"
+)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
+# Root endpoint
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {
+        "message": "PM-AJAY GIA Beneficiary Management System API",
+        "version": "1.0.0",
+        "status": "active"
+    }
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+# Health check endpoint
+@api_router.get("/health")
+async def health_check():
+    """Check system health and database connectivity"""
+    try:
+        # Test database connection
+        await db.command("ping")
+        return {
+            "status": "healthy",
+            "database": "connected",
+            "message": "System is operational"
+        }
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "database": "disconnected",
+            "error": str(e)
+        }
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+# Database schema info endpoint
+@api_router.get("/schema-info")
+async def get_schema_info():
+    """Get information about database collections"""
+    try:
+        collections = await db.list_collection_names()
+        
+        stats = {}
+        for collection_name in collections:
+            count = await db[collection_name].count_documents({})
+            stats[collection_name] = {
+                "count": count
+            }
+        
+        return {
+            "database": os.environ.get('DB_NAME', 'pm_ajay_gia'),
+            "collections": collections,
+            "statistics": stats,
+            "schema_version": "1.0.0"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching schema info: {str(e)}")
+
+# Enums info endpoint (for frontend)
+@api_router.get("/enums")
+async def get_enums():
+    """Get all enum values for dropdowns and validations"""
+    return {
+        "user_roles": [role.value for role in UserRole],
+        "project_categories": [cat.value for cat in ProjectCategory],
+        "project_statuses": [status.value for status in ProjectStatus],
+        "verification_statuses": [status.value for status in VerificationStatus],
+        "workflow_statuses": [status.value for status in WorkflowStatus],
+        "beneficiary_statuses": [status.value for status in BeneficiaryStatus]
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
