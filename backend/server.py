@@ -125,6 +125,19 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@app.on_event("startup")
+async def startup_db_client():
+    """Initialize database indexes on startup"""
+    try:
+        logger.info("Creating database indexes...")
+        await create_indexes()
+        logger.info("Database indexes created successfully")
+    except Exception as e:
+        logger.error(f"Error creating indexes: {str(e)}")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    """Close database connection on shutdown"""
+    from database import client
     client.close()
+    logger.info("Database connection closed")
