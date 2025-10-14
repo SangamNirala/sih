@@ -127,7 +127,7 @@ class BeneficiaryTestSuite:
         # Test Case 3: Register district officer
         district_data = {
             "name": "Mumbai Officer",
-            "email": "mumbai@pmajay.gov.in",
+            "email": f"mumbai{timestamp}@pmajay.gov.in",
             "phone": "+919876543212",
             "password": "District@123",
             "role": "district_officer",
