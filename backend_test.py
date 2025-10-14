@@ -158,9 +158,11 @@ class BeneficiaryTestSuite:
             self.log_test("Register District Officer", False, f"Exception: {str(e)}")
 
         # Test Case 4: Register field worker
+        field_email = f"fieldworker1{self.timestamp}@pmajay.gov.in"
+        self.user_emails["field_worker"] = field_email
         field_data = {
             "name": "Field Worker 1",
-            "email": f"fieldworker1{timestamp}@pmajay.gov.in",
+            "email": field_email,
             "phone": "+919876543213",
             "password": "Field@123",
             "role": "field_worker",
