@@ -220,6 +220,33 @@ export const beneficiariesAPI = {
     const response = await api.post(`/beneficiaries/${id}/verify`, data);
     return response.data;
   },
+
+  /**
+   * Export beneficiaries to Excel or CSV
+   */
+  export: async (params = {}) => {
+    const response = await api.get('/beneficiaries/export/file', {
+      params,
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  /**
+   * Perform bulk action on beneficiaries
+   */
+  bulkAction: async (data) => {
+    const response = await api.post('/beneficiaries/bulk-action', data);
+    return response.data;
+  },
+
+  /**
+   * Get beneficiaries statistics
+   */
+  getStats: async (params = {}) => {
+    const response = await api.get('/beneficiaries/stats/summary', { params });
+    return response.data;
+  },
 };
 
 // =====================================================
