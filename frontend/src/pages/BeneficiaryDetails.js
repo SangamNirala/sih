@@ -410,6 +410,47 @@ const BeneficiaryDetails = () => {
               </div>
             )}
 
+            {/* AI Assessment Tab */}
+            {activeTab === 'ai_assessment' && (
+              <div className="space-y-6">
+                {beneficiary.ai_analysis ? (
+                  <>
+                    <AIAssessmentCard assessment={beneficiary.ai_analysis} />
+                    
+                    {/* Reassess Button */}
+                    {canEdit() && (
+                      <div className="flex justify-center">
+                        <button
+                          onClick={handleReassess}
+                          disabled={reassessing}
+                          className="flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                        >
+                          <RefreshCw className={`w-5 h-5 mr-2 ${reassessing ? 'animate-spin' : ''}`} />
+                          {reassessing ? 'Reassessing...' : 'Reassess with AI'}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="mb-4">
+                      <XCircle className="w-16 h-16 text-gray-400 mx-auto" />
+                    </div>
+                    <p className="text-gray-600 mb-4">No AI assessment available yet.</p>
+                    {canEdit() && (
+                      <button
+                        onClick={handleReassess}
+                        disabled={reassessing}
+                        className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {reassessing ? 'Running Assessment...' : 'Run AI Assessment'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Documents Tab */}
             {activeTab === 'documents' && (
               <div className="space-y-6">
