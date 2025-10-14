@@ -197,11 +197,17 @@ from auth_routes import auth_router
 # Import beneficiaries routes
 from beneficiaries_routes import beneficiaries_router
 
+# Import documents routes
+from documents_routes import documents_router
+
 # Include auth router in api_router FIRST
 api_router.include_router(auth_router)
 
 # Include beneficiaries router
 api_router.include_router(beneficiaries_router)
+
+# Include documents router
+api_router.include_router(documents_router)
 
 # Then include api_router in the main app
 app.include_router(api_router)
