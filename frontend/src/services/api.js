@@ -426,6 +426,28 @@ export const aiAPI = {
     const response = await api.get('/ai/health');
     return response.data;
   },
+
+  /**
+   * Verify document with AI
+   */
+  verifyDocument: async (documentId, crossValidate = true) => {
+    const response = await api.post('/ai/verify-document', {
+      document_id: documentId,
+      cross_validate: crossValidate,
+    });
+    return response.data;
+  },
+
+  /**
+   * Batch verify all documents for beneficiary
+   */
+  batchVerifyDocuments: async (beneficiaryId, documentTypes = null) => {
+    const response = await api.post('/ai/batch-verify-documents', {
+      beneficiary_id: beneficiaryId,
+      document_types: documentTypes,
+    });
+    return response.data;
+  },
 };
 
 export default api;
