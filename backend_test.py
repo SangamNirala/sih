@@ -102,7 +102,7 @@ class BeneficiaryTestSuite:
         # Test Case 2: Register state officer
         state_data = {
             "name": "Maharashtra Officer",
-            "email": "maharashtra@pmajay.gov.in",
+            "email": f"maharashtra{timestamp}@pmajay.gov.in",
             "phone": "+919876543211",
             "password": "State@123",
             "role": "state_officer",
