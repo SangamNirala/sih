@@ -107,6 +107,90 @@ async def get_enums():
         "beneficiary_statuses": [status.value for status in BeneficiaryStatus]
     }
 
+# Roles and Permissions endpoints
+@api_router.get("/roles")
+async def get_all_roles():
+    """Get all user roles with descriptions"""
+    from roles_permissions import ROLE_DESCRIPTIONS, ROLE_HIERARCHY
+    
+    roles_info = []
+    for role in UserRole:
+        role_desc = ROLE_DESCRIPTIONS.get(role, {})
+        roles_info.append({
+            "role": role.value,
+            "title": role_desc.get("title", ""),
+            "description": role_desc.get("description", ""),
+            "scope": role_desc.get("scope", ""),
+            "hierarchy_level": ROLE_HIERARCHY.get(role, 0),
+            "responsibilities": role_desc.get("responsibilities", []),
+            "access_level": role_desc.get("access_level", "")
+        })
+    
+    # Sort by hierarchy level (highest first)
+    roles_info.sort(key=lambda x: x["hierarchy_level"], reverse=True)
+    
+    return {
+        "roles": roles_info,
+        "total_roles": len(roles_info)
+    }
+
+@api_router.get("/roles/{role}/permissions")
+async def get_role_permissions(role: str):
+    """Get all permissions for a specific role"""
+    from roles_permissions import get_role_permissions, ROLE_DESCRIPTIONS
+    
+    try:
+        user_role = UserRole(role)
+    except ValueError:
+        raise HTTPException(status_code=404, detail=f"Role '{role}' not found")
+    
+    permissions = get_role_permissions(user_role)
+    role_desc = ROLE_DESCRIPTIONS.get(user_role, {})
+    
+    return {
+        "role": role,
+        "title": role_desc.get("title", ""),
+        "permissions": permissions,
+        "total_permissions": len(permissions),
+        "scope": role_desc.get("scope", ""),
+        "access_level": role_desc.get("access_level", "")
+    }
+
+@api_router.get("/permissions")
+async def get_all_permissions():
+    """Get all system permissions"""
+    from roles_permissions import Permission, PERMISSION_GROUPS
+    
+    all_permissions = [perm.value for perm in Permission]
+    
+    return {
+        "permissions": all_permissions,
+        "total_permissions": len(all_permissions),
+        "permission_groups": {
+            group: [perm.value for perm in perms]
+            for group, perms in PERMISSION_GROUPS.items()
+        }
+    }
+
+@api_router.get("/role-hierarchy")
+async def get_role_hierarchy():
+    """Get role hierarchy information"""
+    from roles_permissions import ROLE_HIERARCHY
+    
+    hierarchy = [
+        {
+            "role": role.value,
+            "level": level,
+            "rank": len(ROLE_HIERARCHY) - level + 1
+        }
+        for role, level in sorted(ROLE_HIERARCHY.items(), key=lambda x: x[1], reverse=True)
+    ]
+    
+    return {
+        "hierarchy": hierarchy,
+        "description": "Higher level means more authority"
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
