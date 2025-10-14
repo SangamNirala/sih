@@ -424,8 +424,9 @@ class BeneficiaryTestSuite:
                                 "Password changed successfully")
                     
                     # Test Case 2: Try to login with old password (should fail)
+                    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
                     old_login_data = {
-                        "email": "admin@pmajay.gov.in",
+                        "email": f"admin{timestamp}@pmajay.gov.in",
                         "password": "Admin@123"
                     }
                     
