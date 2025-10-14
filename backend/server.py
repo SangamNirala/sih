@@ -191,8 +191,12 @@ async def get_role_hierarchy():
         "description": "Higher level means more authority"
     }
 
-# Include the router in the main app
+# Import auth routes
+from auth_routes import auth_router
+
+# Include routers in the main app
 app.include_router(api_router)
+api_router.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,
