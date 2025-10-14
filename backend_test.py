@@ -12,7 +12,7 @@ from datetime import datetime, date
 from typing import Dict, Optional, List
 
 # Configuration
-BACKEND_URL = "https://crazy-haslett.preview.emergentagent.com/api"
+BACKEND_URL = "https://upload-error-fix-1.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 # Existing test user credentials (from review request)
