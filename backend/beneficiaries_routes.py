@@ -157,6 +157,18 @@ async def register_beneficiary(
     
     # Insert into database
     beneficiary_dict = beneficiary.dict()
+    
+    # Convert date objects to datetime for MongoDB compatibility
+    if isinstance(beneficiary_dict["personal_info"]["dob"], date):
+        beneficiary_dict["personal_info"]["dob"] = datetime.combine(
+            beneficiary_dict["personal_info"]["dob"], datetime.min.time()
+        )
+    
+    if isinstance(beneficiary_dict["sc_category_details"]["validity"], date):
+        beneficiary_dict["sc_category_details"]["validity"] = datetime.combine(
+            beneficiary_dict["sc_category_details"]["validity"], datetime.min.time()
+        )
+    
     await beneficiaries_collection.insert_one(beneficiary_dict)
     
     # Log action
