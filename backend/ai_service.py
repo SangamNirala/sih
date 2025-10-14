@@ -308,5 +308,437 @@ Analyze this beneficiary profile comprehensively and provide:
         raise Exception(f"AI assessment failed: {str(e)}")
 
 
+async def verify_document(
+    document_data: Dict[str, Any],
+    document_file_path: str,
+    expected_beneficiary_data: Optional[Dict[str, Any]] = None
+) -> Dict[str, Any]:
+    """
+    Verify document authenticity and extract data using Gemini Vision
+    
+    Args:
+        document_data: Document metadata (document_type, beneficiary_id, etc.)
+        document_file_path: Local file path or URL to document image/PDF
+        expected_beneficiary_data: Known beneficiary data for cross-validation
+    
+    Returns:
+        Dictionary containing:
+        - verified: boolean
+        - confidence_score: float (0-100)
+        - extracted_data: dict with extracted fields
+        - issues: list of problems found
+        - suggestions: string with recommendations
+        - consistency_check: dict comparing with expected data
+    
+    Raises:
+        Exception: If verification fails
+    """
+    try:
+        logger.info(f"Starting document verification for type: {document_data.get('document_type')}")
+        
+        # Load document file
+        # For images: Load as PIL Image
+        # For PDFs: Convert first page to image
+        import PIL.Image
+        
+        if document_file_path.endswith('.pdf'):
+            # Convert PDF first page to image
+            from pdf2image import convert_from_path
+            images = convert_from_path(document_file_path, first_page=1, last_page=1)
+            document_image = images[0]
+        else:
+            # Load image directly
+            document_image = PIL.Image.open(document_file_path)
+        
+        # Get document type
+        doc_type = document_data.get('document_type', 'unknown')
+        
+        # Build verification prompt based on document type
+        prompt = build_document_verification_prompt(doc_type, expected_beneficiary_data)
+        
+        # Call Gemini Vision API
+        logger.info("Calling Gemini Vision API for document analysis")
+        
+        # Use vision model
+        vision_model = genai.GenerativeModel('gemini-1.5-pro-latest')
+        
+        response = vision_model.generate_content(
+            [prompt, document_image],
+            generation_config={
+                "temperature": 0.1,  # Very low for factual extraction
+                "top_p": 0.8,
+                "top_k": 40,
+                "max_output_tokens": 2048,
+            }
+        )
+        
+        # Extract response text
+        response_text = response.text.strip()
+        logger.info(f"Received vision response: {response_text[:200]}...")
+        
+        # Parse JSON response
+        if response_text.startswith("```json"):
+            response_text = response_text.replace("```json", "").replace("```", "").strip()
+        elif response_text.startswith("```"):
+            response_text = response_text.replace("```", "").strip()
+        
+        verification_result = json.loads(response_text)
+        
+        # Add metadata
+        verification_result["verified_at"] = datetime.now(timezone.utc).isoformat()
+        verification_result["model_used"] = "gemini-1.5-pro-vision"
+        verification_result["document_type"] = doc_type
+        
+        # Validate confidence score
+        if not isinstance(verification_result.get("confidence_score"), (int, float)):
+            verification_result["confidence_score"] = 50.0
+        
+        # Ensure issues is a list
+        if "issues" not in verification_result:
+            verification_result["issues"] = []
+        
+        # Perform consistency check if expected data provided
+        if expected_beneficiary_data:
+            consistency = check_data_consistency(
+                verification_result.get("extracted_data", {}),
+                expected_beneficiary_data
+            )
+            verification_result["consistency_check"] = consistency
+            
+            # Update issues if inconsistencies found
+            if consistency.get("inconsistencies"):
+                verification_result["issues"].extend(consistency["inconsistencies"])
+                verification_result["verified"] = False
+        
+        logger.info(f"Verification complete. Verified: {verification_result['verified']}, Confidence: {verification_result['confidence_score']}")
+        
+        return verification_result
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse vision response as JSON: {e}")
+        raise Exception(f"AI returned invalid JSON: {str(e)}")
+    
+    except Exception as e:
+        logger.error(f"Error in document verification: {str(e)}")
+        raise Exception(f"Document verification failed: {str(e)}")
+
+
+def build_document_verification_prompt(doc_type: str, expected_data: Optional[Dict] = None) -> str:
+    """
+    Build document-specific verification prompt
+    """
+    
+    # Base prompt for all documents
+    base_prompt = f"""
+You are an expert document verification AI for the PM-AJAY GIA government scheme in India.
+
+**TASK:** Analyze the uploaded {doc_type.replace('_', ' ').title()} document image and:
+1. Extract all text and key information
+2. Verify authenticity and detect fraud indicators
+3. Check document quality and validity
+4. Provide confidence score
+5. List any issues or concerns
+
+"""
+
+    # Document-specific prompts
+    if doc_type == "sc_certificate":
+        specific_prompt = """
+**SC CERTIFICATE VERIFICATION CHECKLIST:**
+
+1. **Extract Information:**
+   - Certificate Number
+   - Beneficiary Name (Full Name as on certificate)
+   - Father's Name / Guardian's Name
+   - Date of Birth
+   - Caste Category (specific SC caste name)
+   - Issuing Authority (Tehsildar/SDM/Collector name)
+   - Issue Date
+   - Validity Date / Expiry Date
+   - District and State
+   - Seal/Stamp present (Yes/No)
+   - Signature present (Yes/No)
+
+2. **Authenticity Check:**
+   - Is the document a valid government-issued SC certificate?
+   - Does it have official letterhead/header?
+   - Is there a government seal or stamp visible?
+   - Is there an authorized signature?
+   - Does the certificate number format look valid?
+   - Are watermarks or security features visible?
+   - Is the document expired or still valid?
+
+3. **Quality Check:**
+   - Is the document clear and readable?
+   - Is it a scanned original or a photocopy?
+   - Are there signs of tampering (cut-paste, digital editing)?
+   - Is any critical information missing or unclear?
+
+4. **Fraud Indicators:**
+   - Check for signs of forgery or manipulation
+   - Look for inconsistent fonts or alignment
+   - Check if dates are logical (issue date before validity date)
+   - Verify if the issuing authority name/designation is appropriate
+
+"""
+    
+    elif doc_type == "income_proof":
+        specific_prompt = """
+**INCOME PROOF VERIFICATION CHECKLIST:**
+
+1. **Extract Information:**
+   - Document Type (Income Certificate/Salary Slip/Form 16/Bank Statement)
+   - Beneficiary Name
+   - Annual Income Amount (in figures and words)
+   - Income Source (Occupation/Employer)
+   - Assessment Year / Period
+   - Issuing Authority (For certificate) or Employer Name (For salary slip)
+   - Issue Date
+   - Signature present (Yes/No)
+   - Seal present (Yes/No)
+
+2. **Authenticity Check:**
+   - Is it an official income document?
+   - Does it have proper letterhead (if certificate)?
+   - Is the income amount clearly mentioned?
+   - Is there verification from competent authority?
+   - For salary slips: Check employer details, pay period
+   - For certificates: Check issuing authority designation
+
+3. **Amount Verification:**
+   - Is the income below ₹3,00,000 (GIA threshold)?
+   - Is the amount written in both figures and words matching?
+   - Is the income period clearly mentioned?
+
+4. **Fraud Indicators:**
+   - Signs of amount manipulation
+   - Unrealistic income figures
+   - Missing employer/authority details
+   - Inconsistent formatting
+
+"""
+    
+    elif doc_type == "identity_proof":
+        specific_prompt = """
+**IDENTITY PROOF VERIFICATION CHECKLIST:**
+
+1. **Extract Information:**
+   - Document Type (Aadhaar/Voter ID/PAN/Driving License)
+   - ID Number (Aadhaar: 12 digits, PAN: 10 alphanumeric)
+   - Full Name
+   - Date of Birth
+   - Gender
+   - Address (if present)
+   - Photo present (Yes/No)
+   - Issue Date / Valid Until
+
+2. **Authenticity Check:**
+   - Is it a valid government-issued ID?
+   - Does the format match standard ID formats?
+   - For Aadhaar: Check for UIDAI branding, hologram
+   - For PAN: Check format (AAAAA9999A)
+   - Is the photo clear and matches expected person?
+   - Are security features visible?
+
+3. **Quality Check:**
+   - Is the document readable?
+   - Is the ID number clearly visible?
+   - Is personal information complete?
+
+4. **Fraud Indicators:**
+   - Signs of digital manipulation
+   - ID number format invalid
+   - Inconsistent photo
+   - Poor quality fake document
+
+"""
+    
+    elif doc_type == "address_proof":
+        specific_prompt = """
+**ADDRESS PROOF VERIFICATION CHECKLIST:**
+
+1. **Extract Information:**
+   - Document Type (Ration Card/Utility Bill/Bank Statement/Rent Agreement)
+   - Beneficiary Name
+   - Complete Address (House No, Street, Village/City, District, State, PIN)
+   - Issue Date / Bill Date
+   - Document Number (if applicable)
+
+2. **Authenticity Check:**
+   - Is it a valid address proof document?
+   - Is the address complete with all details?
+   - For utility bills: Check provider logo, account details
+   - For ration card: Check for government seal
+   - Is the document recent (within 6 months)?
+
+3. **Address Verification:**
+   - Is the address clearly readable?
+   - Does it include PIN code?
+   - Is district and state mentioned?
+   - Does the name match expected beneficiary?
+
+4. **Fraud Indicators:**
+   - Fake utility bills
+   - Inconsistent formatting
+   - Missing critical address components
+   - Suspiciously old documents
+
+"""
+    
+    else:  # Generic document
+        specific_prompt = """
+**DOCUMENT VERIFICATION:**
+
+1. Extract all visible text and information
+2. Identify document type if possible
+3. Check for authenticity indicators (seals, signatures, letterheads)
+4. Assess document quality and readability
+5. Flag any suspicious elements
+
+"""
+
+    # Add expected data comparison if provided
+    if expected_data:
+        comparison_prompt = f"""
+
+**CROSS-VALIDATION WITH EXPECTED DATA:**
+
+The beneficiary has provided the following information during registration:
+- Name: {expected_data.get('name', 'N/A')}
+- Father's Name: {expected_data.get('father_name', 'N/A')}
+- Date of Birth: {expected_data.get('dob', 'N/A')}
+- State: {expected_data.get('state', 'N/A')}
+- District: {expected_data.get('district', 'N/A')}
+
+**Compare the extracted information with the above data and report:**
+- Do names match exactly? (Consider spelling variations)
+- Does DOB match?
+- Does location information match?
+- Are there any inconsistencies?
+
+"""
+    else:
+        comparison_prompt = ""
+
+    # Output format
+    output_format = """
+
+---
+
+**OUTPUT FORMAT (JSON ONLY):**
+
+```json
+{
+  "verified": true or false,
+  "confidence_score": <number 0-100>,
+  "extracted_data": {
+    "field_name_1": "extracted value",
+    "field_name_2": "extracted value"
+  },
+  "document_quality": "excellent/good/fair/poor",
+  "authenticity_indicators": {
+    "has_seal": true/false,
+    "has_signature": true/false,
+    "has_letterhead": true/false,
+    "has_watermark": true/false
+  },
+  "issues": [
+    "Issue 1: Description",
+    "Issue 2: Description"
+  ],
+  "fraud_indicators": [
+    "Indicator 1 if any",
+    "Indicator 2 if any"
+  ],
+  "suggestions": "Overall recommendation: Accept/Reject/Request Re-upload with reasons",
+  "extraction_confidence": {
+    "field_name_1": <0-100>,
+    "field_name_2": <0-100>
+  }
+}
+```
+
+**IMPORTANT:**
+- Set verified = true ONLY if document is clearly authentic, readable, and valid
+- confidence_score should reflect overall confidence in verification (0-100)
+- List ALL issues found, no matter how minor
+- Be strict in fraud detection - flag anything suspicious
+- Provide clear, actionable suggestions
+- Return ONLY valid JSON, no additional text
+"""
+
+    return base_prompt + specific_prompt + comparison_prompt + output_format
+
+
+def check_data_consistency(extracted_data: Dict, expected_data: Dict) -> Dict[str, Any]:
+    """
+    Check consistency between extracted document data and expected beneficiary data
+    
+    Returns:
+        Dictionary with consistency analysis
+    """
+    inconsistencies = []
+    matches = []
+    
+    # Name comparison
+    if 'name' in extracted_data and 'name' in expected_data:
+        extracted_name = extracted_data['name'].lower().strip()
+        expected_name = expected_data['name'].lower().strip()
+        
+        # Simple string matching (can be enhanced with fuzzy matching)
+        if extracted_name == expected_name:
+            matches.append("Name matches exactly")
+        elif extracted_name in expected_name or expected_name in extracted_name:
+            matches.append("Name partially matches (spelling variation)")
+        else:
+            inconsistencies.append(f"Name mismatch: Document shows '{extracted_data['name']}' but expected '{expected_data['name']}'")
+    
+    # Date of Birth comparison
+    if 'date_of_birth' in extracted_data and 'dob' in expected_data:
+        # Normalize dates for comparison
+        try:
+            doc_dob = parser.parse(extracted_data['date_of_birth']).date()
+            expected_dob = parser.parse(expected_data['dob']).date()
+            
+            if doc_dob == expected_dob:
+                matches.append("Date of Birth matches")
+            else:
+                inconsistencies.append(f"DOB mismatch: Document shows {doc_dob} but expected {expected_dob}")
+        except:
+            inconsistencies.append("Unable to parse and compare dates")
+    
+    # Location comparison (state, district)
+    if 'state' in extracted_data and 'state' in expected_data:
+        if extracted_data['state'].lower() == expected_data['state'].lower():
+            matches.append("State matches")
+        else:
+            inconsistencies.append(f"State mismatch: Document shows '{extracted_data['state']}' but expected '{expected_data['state']}'")
+    
+    if 'district' in extracted_data and 'district' in expected_data:
+        if extracted_data['district'].lower() == expected_data['district'].lower():
+            matches.append("District matches")
+        else:
+            inconsistencies.append(f"District mismatch: Document shows '{extracted_data['district']}' but expected '{expected_data['district']}'")
+    
+    # Father's name comparison
+    if 'father_name' in extracted_data and 'father_name' in expected_data:
+        extracted_fname = extracted_data['father_name'].lower().strip()
+        expected_fname = expected_data['father_name'].lower().strip()
+        
+        if extracted_fname == expected_fname:
+            matches.append("Father's name matches")
+        elif extracted_fname in expected_fname or expected_fname in extracted_fname:
+            matches.append("Father's name partially matches")
+        else:
+            inconsistencies.append(f"Father's name mismatch: Document shows '{extracted_data['father_name']}' but expected '{expected_data['father_name']}'")
+    
+    return {
+        "consistent": len(inconsistencies) == 0,
+        "matches": matches,
+        "inconsistencies": inconsistencies,
+        "match_score": len(matches) / (len(matches) + len(inconsistencies)) * 100 if (matches or inconsistencies) else 0
+    }
+
+
 # Export functions
-__all__ = ["assess_eligibility", "calculate_age", "format_beneficiary_for_ai"]
+__all__ = ["assess_eligibility", "verify_document", "calculate_age", "format_beneficiary_for_ai", "build_document_verification_prompt", "check_data_consistency"]
