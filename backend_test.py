@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Dict, Optional
 
 # Configuration
-BACKEND_URL = "https://jwt-auth.preview.emergentagent.com/api"
+BACKEND_URL = "https://gia-beneficiary-1.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 class AuthTestSuite:
