@@ -624,15 +624,18 @@ frontend:
 
   - task: "Documents Page"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/Documents.js"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Documents page created with upload button and placeholder content. Document management to be implemented in Phase 3."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Runtime error in DocumentPreviewModal component. Issue was naming conflict between the 'document' prop and the global 'document' object used for event listeners. Changed prop destructuring to 'document: documentData' and updated all references. Also explicitly used 'window.document' for DOM access. Error resolved - component now properly cleans up event listeners on unmount."
 
   - task: "Analytics Page"
     implemented: true
