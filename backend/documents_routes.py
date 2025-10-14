@@ -235,11 +235,11 @@ async def download_document(
         raise HTTPException(status_code=404, detail="File not found on server")
     
     # Log action
-    await log_audit(
+    await log_action(
         user_id=current_user["user_id"],
         action="document_downloaded",
-        resource_type="document",
-        resource_id=document_id,
+        entity_type="document",
+        entity_id=document_id,
         details={"file_name": document.get("file_name")}
     )
     
