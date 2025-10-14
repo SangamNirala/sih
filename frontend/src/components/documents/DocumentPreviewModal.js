@@ -87,9 +87,9 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
         <div className="flex items-center justify-between p-4 border-b">
           <div className="flex-1">
             <h2 className="text-lg font-semibold text-gray-900">
-              {getDocumentTypeLabel(document.document_type)}
+              {getDocumentTypeLabel(documentData.document_type)}
             </h2>
-            <p className="text-sm text-gray-600">{document.file_name}</p>
+            <p className="text-sm text-gray-600">{documentData.file_name}</p>
           </div>
           
           <div className="flex items-center space-x-2">
