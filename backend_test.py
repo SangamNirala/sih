@@ -20,16 +20,14 @@ EXISTING_ADMIN_EMAIL = "admin.py@test.com"
 EXISTING_ADMIN_PASSWORD = "admin123"
 EXISTING_BENEFICIARY_ID = "499ddf97-2a87-42eb-b1e1-53964a7fa17d"
 
-class BeneficiaryTestSuite:
+class ComprehensiveBeneficiaryTestSuite:
     def __init__(self):
         self.base_url = BACKEND_URL
         self.headers = HEADERS.copy()
-        self.tokens = {}  # Store tokens for different users
-        self.users = {}   # Store user data for different roles
-        self.beneficiaries = {}  # Store created beneficiaries
+        self.admin_token = None  # Store admin token
         self.test_results = []
         self.timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-        self.user_emails = {}  # Store created user emails
+        self.created_beneficiaries = []  # Track created beneficiaries for cleanup
         
     def log_test(self, test_name: str, success: bool, message: str, details: Optional[Dict] = None):
         """Log test results"""
