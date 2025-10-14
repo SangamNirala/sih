@@ -7,11 +7,13 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, User, FileText, Briefcase, Upload, History, 
-  Edit, CheckCircle, XCircle, MapPin, Phone, Mail, Calendar 
+  Edit, CheckCircle, XCircle, MapPin, Phone, Mail, Calendar,
+  RefreshCw
 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { useAuth } from '../contexts/AuthContext';
-import { beneficiariesAPI } from '../services/api';
+import { beneficiariesAPI, aiAPI } from '../services/api';
+import AIAssessmentCard from '../components/beneficiary/AIAssessmentCard';
 
 const BeneficiaryDetails = () => {
   const { id } = useParams();
