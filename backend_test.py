@@ -616,6 +616,605 @@ class BeneficiaryTestSuite:
             except Exception as e:
                 self.log_test("Get User By ID State Officer", False, f"Exception: {str(e)}")
 
+    def test_beneficiary_registration(self):
+        """Test beneficiary registration endpoint with various scenarios"""
+        print("\n=== Testing Beneficiary Registration ===")
+        
+        # Test Case 1: Valid beneficiary registration by field worker
+        if "field_worker" in self.tokens:
+            beneficiary_data = {
+                "personal_info": {
+                    "name": "Rajesh Kumar",
+                    "father_name": "Suresh Kumar",
+                    "dob": "1985-03-15",
+                    "gender": "male",
+                    "phone": "+919876543220",
+                    "email": "rajesh.kumar@example.com",
+                    "address": "Village Rampur, Block Sadar, District Mumbai, Maharashtra"
+                },
+                "sc_category_details": {
+                    "certificate_number": "MH/SC/2024/12345",
+                    "issuing_authority": "District Magistrate, Mumbai",
+                    "validity": "2029-12-31"
+                },
+                "eligibility_info": {
+                    "income": 45000.0,
+                    "education": "10th Pass",
+                    "occupation": "Farmer",
+                    "family_size": 5
+                },
+                "state": "Maharashtra",
+                "district": "Mumbai"
+            }
+            
+            try:
+                response = self.make_request("POST", "/beneficiaries/register", 
+                                          beneficiary_data, 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 201:
+                    data = response.json()
+                    if "beneficiary_id" in data and "beneficiary" in data:
+                        self.beneficiaries["valid_beneficiary"] = data["beneficiary"]
+                        self.log_test("Register Valid Beneficiary", True, 
+                                    "Beneficiary registered successfully by field worker")
+                    else:
+                        self.log_test("Register Valid Beneficiary", False, 
+                                    "Missing beneficiary_id or beneficiary in response", data)
+                else:
+                    self.log_test("Register Valid Beneficiary", False, 
+                                f"Registration failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("Register Valid Beneficiary", False, f"Exception: {str(e)}")
+
+        # Test Case 2: Age validation (under 18)
+        if "field_worker" in self.tokens:
+            underage_data = {
+                "personal_info": {
+                    "name": "Young Person",
+                    "father_name": "Parent Name",
+                    "dob": "2010-01-01",  # Under 18
+                    "gender": "male",
+                    "phone": "+919876543221",
+                    "email": "young@example.com",
+                    "address": "Test Address"
+                },
+                "sc_category_details": {
+                    "certificate_number": "MH/SC/2024/12346",
+                    "issuing_authority": "District Magistrate, Mumbai",
+                    "validity": "2029-12-31"
+                },
+                "eligibility_info": {
+                    "income": 30000.0,
+                    "education": "8th Pass",
+                    "occupation": "Student",
+                    "family_size": 4
+                },
+                "state": "Maharashtra",
+                "district": "Mumbai"
+            }
+            
+            try:
+                response = self.make_request("POST", "/beneficiaries/register", 
+                                          underage_data, 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 400:
+                    self.log_test("Age Validation Under 18", True, 
+                                "Correctly rejected beneficiary under 18")
+                else:
+                    self.log_test("Age Validation Under 18", False, 
+                                f"Should have failed with 400, got {response.status_code}")
+            except Exception as e:
+                self.log_test("Age Validation Under 18", False, f"Exception: {str(e)}")
+
+        # Test Case 3: Age validation (over 60)
+        if "field_worker" in self.tokens:
+            overage_data = {
+                "personal_info": {
+                    "name": "Elderly Person",
+                    "father_name": "Parent Name",
+                    "dob": "1950-01-01",  # Over 60
+                    "gender": "male",
+                    "phone": "+919876543222",
+                    "email": "elderly@example.com",
+                    "address": "Test Address"
+                },
+                "sc_category_details": {
+                    "certificate_number": "MH/SC/2024/12347",
+                    "issuing_authority": "District Magistrate, Mumbai",
+                    "validity": "2029-12-31"
+                },
+                "eligibility_info": {
+                    "income": 30000.0,
+                    "education": "5th Pass",
+                    "occupation": "Retired",
+                    "family_size": 2
+                },
+                "state": "Maharashtra",
+                "district": "Mumbai"
+            }
+            
+            try:
+                response = self.make_request("POST", "/beneficiaries/register", 
+                                          overage_data, 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 400:
+                    self.log_test("Age Validation Over 60", True, 
+                                "Correctly rejected beneficiary over 60")
+                else:
+                    self.log_test("Age Validation Over 60", False, 
+                                f"Should have failed with 400, got {response.status_code}")
+            except Exception as e:
+                self.log_test("Age Validation Over 60", False, f"Exception: {str(e)}")
+
+        # Test Case 4: Invalid phone format
+        if "field_worker" in self.tokens:
+            invalid_phone_data = {
+                "personal_info": {
+                    "name": "Invalid Phone",
+                    "father_name": "Parent Name",
+                    "dob": "1990-01-01",
+                    "gender": "male",
+                    "phone": "123456789",  # Invalid format
+                    "email": "invalid.phone@example.com",
+                    "address": "Test Address"
+                },
+                "sc_category_details": {
+                    "certificate_number": "MH/SC/2024/12348",
+                    "issuing_authority": "District Magistrate, Mumbai",
+                    "validity": "2029-12-31"
+                },
+                "eligibility_info": {
+                    "income": 30000.0,
+                    "education": "10th Pass",
+                    "occupation": "Worker",
+                    "family_size": 3
+                },
+                "state": "Maharashtra",
+                "district": "Mumbai"
+            }
+            
+            try:
+                response = self.make_request("POST", "/beneficiaries/register", 
+                                          invalid_phone_data, 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 400:
+                    self.log_test("Phone Format Validation", True, 
+                                "Correctly rejected invalid phone format")
+                else:
+                    self.log_test("Phone Format Validation", False, 
+                                f"Should have failed with 400, got {response.status_code}")
+            except Exception as e:
+                self.log_test("Phone Format Validation", False, f"Exception: {str(e)}")
+
+        # Test Case 5: Duplicate SC certificate
+        if "field_worker" in self.tokens:
+            duplicate_cert_data = {
+                "personal_info": {
+                    "name": "Duplicate Cert",
+                    "father_name": "Parent Name",
+                    "dob": "1990-01-01",
+                    "gender": "male",
+                    "phone": "+919876543223",
+                    "email": "duplicate@example.com",
+                    "address": "Test Address"
+                },
+                "sc_category_details": {
+                    "certificate_number": "MH/SC/2024/12345",  # Same as first beneficiary
+                    "issuing_authority": "District Magistrate, Mumbai",
+                    "validity": "2029-12-31"
+                },
+                "eligibility_info": {
+                    "income": 30000.0,
+                    "education": "10th Pass",
+                    "occupation": "Worker",
+                    "family_size": 3
+                },
+                "state": "Maharashtra",
+                "district": "Mumbai"
+            }
+            
+            try:
+                response = self.make_request("POST", "/beneficiaries/register", 
+                                          duplicate_cert_data, 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 400:
+                    self.log_test("SC Certificate Uniqueness", True, 
+                                "Correctly rejected duplicate SC certificate")
+                else:
+                    self.log_test("SC Certificate Uniqueness", False, 
+                                f"Should have failed with 400, got {response.status_code}")
+            except Exception as e:
+                self.log_test("SC Certificate Uniqueness", False, f"Exception: {str(e)}")
+
+        # Test Case 6: Geographic access control (field worker registering in different district)
+        if "field_worker" in self.tokens:
+            wrong_district_data = {
+                "personal_info": {
+                    "name": "Wrong District",
+                    "father_name": "Parent Name",
+                    "dob": "1990-01-01",
+                    "gender": "male",
+                    "phone": "+919876543224",
+                    "email": "wrong.district@example.com",
+                    "address": "Test Address"
+                },
+                "sc_category_details": {
+                    "certificate_number": "MH/SC/2024/12349",
+                    "issuing_authority": "District Magistrate, Pune",
+                    "validity": "2029-12-31"
+                },
+                "eligibility_info": {
+                    "income": 30000.0,
+                    "education": "10th Pass",
+                    "occupation": "Worker",
+                    "family_size": 3
+                },
+                "state": "Maharashtra",
+                "district": "Pune"  # Different from field worker's district
+            }
+            
+            try:
+                response = self.make_request("POST", "/beneficiaries/register", 
+                                          wrong_district_data, 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 403:
+                    self.log_test("Geographic Access Control", True, 
+                                "Correctly denied registration in different district")
+                else:
+                    self.log_test("Geographic Access Control", False, 
+                                f"Should have failed with 403, got {response.status_code}")
+            except Exception as e:
+                self.log_test("Geographic Access Control", False, f"Exception: {str(e)}")
+
+    def test_list_beneficiaries(self):
+        """Test list beneficiaries endpoint with filters and pagination"""
+        print("\n=== Testing List Beneficiaries ===")
+        
+        # Test Case 1: List all beneficiaries as central admin
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "beneficiaries" in data and "total" in data:
+                        self.log_test("List Beneficiaries Central Admin", True, 
+                                    f"Retrieved {data['total']} beneficiaries")
+                    else:
+                        self.log_test("List Beneficiaries Central Admin", False, 
+                                    "Invalid response format", data)
+                else:
+                    self.log_test("List Beneficiaries Central Admin", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Beneficiaries Central Admin", False, f"Exception: {str(e)}")
+
+        # Test Case 2: List with pagination
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries?skip=0&limit=10", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if len(data.get("beneficiaries", [])) <= 10:
+                        self.log_test("List Beneficiaries Pagination", True, 
+                                    f"Pagination working, returned {len(data.get('beneficiaries', []))} beneficiaries")
+                    else:
+                        self.log_test("List Beneficiaries Pagination", False, 
+                                    "Pagination not working correctly")
+                else:
+                    self.log_test("List Beneficiaries Pagination", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Beneficiaries Pagination", False, f"Exception: {str(e)}")
+
+        # Test Case 3: List with state filter
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries?state=Maharashtra", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    beneficiaries = data.get("beneficiaries", [])
+                    all_maharashtra = all(b.get("state") == "Maharashtra" for b in beneficiaries)
+                    if all_maharashtra:
+                        self.log_test("List Beneficiaries State Filter", True, 
+                                    f"State filter working, {len(beneficiaries)} Maharashtra beneficiaries")
+                    else:
+                        self.log_test("List Beneficiaries State Filter", False, 
+                                    "State filter not working correctly")
+                else:
+                    self.log_test("List Beneficiaries State Filter", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Beneficiaries State Filter", False, f"Exception: {str(e)}")
+
+        # Test Case 4: Search by name
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries?search=Rajesh", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    beneficiaries = data.get("beneficiaries", [])
+                    found_rajesh = any("Rajesh" in b.get("personal_info", {}).get("name", "") for b in beneficiaries)
+                    if found_rajesh or len(beneficiaries) == 0:
+                        self.log_test("List Beneficiaries Search", True, 
+                                    f"Search working, found {len(beneficiaries)} matching beneficiaries")
+                    else:
+                        self.log_test("List Beneficiaries Search", False, 
+                                    "Search not working correctly")
+                else:
+                    self.log_test("List Beneficiaries Search", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Beneficiaries Search", False, f"Exception: {str(e)}")
+
+        # Test Case 5: Geographic filtering for field worker
+        if "field_worker" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries", 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 200:
+                    data = response.json()
+                    beneficiaries = data.get("beneficiaries", [])
+                    # Field worker should only see beneficiaries they created
+                    field_worker_id = self.users.get("field_worker", {}).get("user_id")
+                    all_own = all(b.get("created_by") == field_worker_id for b in beneficiaries)
+                    if all_own:
+                        self.log_test("List Beneficiaries Field Worker Filter", True, 
+                                    f"Geographic filtering working for field worker")
+                    else:
+                        self.log_test("List Beneficiaries Field Worker Filter", False, 
+                                    "Geographic filtering not working for field worker")
+                else:
+                    self.log_test("List Beneficiaries Field Worker Filter", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Beneficiaries Field Worker Filter", False, f"Exception: {str(e)}")
+
+    def test_get_beneficiary_by_id(self):
+        """Test get single beneficiary by ID"""
+        print("\n=== Testing Get Beneficiary By ID ===")
+        
+        if "valid_beneficiary" in self.beneficiaries:
+            beneficiary_id = self.beneficiaries["valid_beneficiary"]["beneficiary_id"]
+            
+            # Test Case 1: Get beneficiary as central admin
+            if "central_admin" in self.tokens:
+                try:
+                    response = self.make_request("GET", f"/beneficiaries/{beneficiary_id}", 
+                                              auth_token=self.tokens["central_admin"])
+                    if response.status_code == 200:
+                        data = response.json()
+                        if "beneficiary" in data:
+                            self.log_test("Get Beneficiary Central Admin", True, 
+                                        "Retrieved beneficiary details successfully")
+                        else:
+                            self.log_test("Get Beneficiary Central Admin", False, 
+                                        "Invalid response format", data)
+                    else:
+                        self.log_test("Get Beneficiary Central Admin", False, 
+                                    f"Request failed with status {response.status_code}")
+                except Exception as e:
+                    self.log_test("Get Beneficiary Central Admin", False, f"Exception: {str(e)}")
+
+            # Test Case 2: Get beneficiary as field worker who created it
+            if "field_worker" in self.tokens:
+                try:
+                    response = self.make_request("GET", f"/beneficiaries/{beneficiary_id}", 
+                                              auth_token=self.tokens["field_worker"])
+                    if response.status_code == 200:
+                        self.log_test("Get Beneficiary Field Worker Own", True, 
+                                    "Field worker can access own beneficiary")
+                    else:
+                        self.log_test("Get Beneficiary Field Worker Own", False, 
+                                    f"Request failed with status {response.status_code}")
+                except Exception as e:
+                    self.log_test("Get Beneficiary Field Worker Own", False, f"Exception: {str(e)}")
+
+            # Test Case 3: Try to get non-existent beneficiary
+            if "central_admin" in self.tokens:
+                try:
+                    response = self.make_request("GET", "/beneficiaries/non-existent-id", 
+                                              auth_token=self.tokens["central_admin"])
+                    if response.status_code == 404:
+                        self.log_test("Get Non-Existent Beneficiary", True, 
+                                    "Correctly returned 404 for non-existent beneficiary")
+                    else:
+                        self.log_test("Get Non-Existent Beneficiary", False, 
+                                    f"Should have returned 404, got {response.status_code}")
+                except Exception as e:
+                    self.log_test("Get Non-Existent Beneficiary", False, f"Exception: {str(e)}")
+
+    def test_update_beneficiary(self):
+        """Test update beneficiary endpoint"""
+        print("\n=== Testing Update Beneficiary ===")
+        
+        if "valid_beneficiary" in self.beneficiaries:
+            beneficiary_id = self.beneficiaries["valid_beneficiary"]["beneficiary_id"]
+            
+            # Test Case 1: Update beneficiary phone number
+            if "field_worker" in self.tokens:
+                update_data = {
+                    "personal_info": {
+                        "phone": "+919876543225"
+                    }
+                }
+                
+                try:
+                    response = self.make_request("PUT", f"/beneficiaries/{beneficiary_id}", 
+                                              update_data, 
+                                              auth_token=self.tokens["field_worker"])
+                    if response.status_code == 200:
+                        data = response.json()
+                        if "beneficiary" in data:
+                            self.log_test("Update Beneficiary Phone", True, 
+                                        "Successfully updated beneficiary phone")
+                        else:
+                            self.log_test("Update Beneficiary Phone", False, 
+                                        "Invalid response format", data)
+                    else:
+                        self.log_test("Update Beneficiary Phone", False, 
+                                    f"Update failed with status {response.status_code}")
+                except Exception as e:
+                    self.log_test("Update Beneficiary Phone", False, f"Exception: {str(e)}")
+
+            # Test Case 2: Try to update with invalid phone format
+            if "field_worker" in self.tokens:
+                invalid_update = {
+                    "personal_info": {
+                        "phone": "invalid-phone"
+                    }
+                }
+                
+                try:
+                    response = self.make_request("PUT", f"/beneficiaries/{beneficiary_id}", 
+                                              invalid_update, 
+                                              auth_token=self.tokens["field_worker"])
+                    if response.status_code == 400:
+                        self.log_test("Update Invalid Phone Format", True, 
+                                    "Correctly rejected invalid phone format in update")
+                    else:
+                        self.log_test("Update Invalid Phone Format", False, 
+                                    f"Should have failed with 400, got {response.status_code}")
+                except Exception as e:
+                    self.log_test("Update Invalid Phone Format", False, f"Exception: {str(e)}")
+
+    def test_verify_beneficiary(self):
+        """Test beneficiary verification endpoint"""
+        print("\n=== Testing Beneficiary Verification ===")
+        
+        if "valid_beneficiary" in self.beneficiaries:
+            beneficiary_id = self.beneficiaries["valid_beneficiary"]["beneficiary_id"]
+            
+            # Test Case 1: Verify beneficiary as district officer
+            if "district_officer" in self.tokens:
+                verification_data = {
+                    "verification_status": "verified",
+                    "verification_notes": "All documents verified and approved"
+                }
+                
+                try:
+                    response = self.make_request("POST", f"/beneficiaries/{beneficiary_id}/verify", 
+                                              verification_data, 
+                                              auth_token=self.tokens["district_officer"])
+                    if response.status_code == 200:
+                        data = response.json()
+                        if "verification_status" in data:
+                            self.log_test("Verify Beneficiary District Officer", True, 
+                                        "Successfully verified beneficiary")
+                        else:
+                            self.log_test("Verify Beneficiary District Officer", False, 
+                                        "Invalid response format", data)
+                    else:
+                        self.log_test("Verify Beneficiary District Officer", False, 
+                                    f"Verification failed with status {response.status_code}")
+                except Exception as e:
+                    self.log_test("Verify Beneficiary District Officer", False, f"Exception: {str(e)}")
+
+            # Test Case 2: Try to verify as field worker (should fail)
+            if "field_worker" in self.tokens:
+                verification_data = {
+                    "verification_status": "verified"
+                }
+                
+                try:
+                    response = self.make_request("POST", f"/beneficiaries/{beneficiary_id}/verify", 
+                                              verification_data, 
+                                              auth_token=self.tokens["field_worker"])
+                    if response.status_code == 403:
+                        self.log_test("Verify Beneficiary Field Worker Denied", True, 
+                                    "Correctly denied verification access to field worker")
+                    else:
+                        self.log_test("Verify Beneficiary Field Worker Denied", False, 
+                                    f"Should have failed with 403, got {response.status_code}")
+                except Exception as e:
+                    self.log_test("Verify Beneficiary Field Worker Denied", False, f"Exception: {str(e)}")
+
+    def test_advanced_search(self):
+        """Test advanced search endpoint"""
+        print("\n=== Testing Advanced Search ===")
+        
+        # Test Case 1: Search by name
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries/search/advanced?q=Rajesh&fields=name", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "results" in data and "total" in data:
+                        self.log_test("Advanced Search Name", True, 
+                                    f"Advanced search working, found {data['total']} results")
+                    else:
+                        self.log_test("Advanced Search Name", False, 
+                                    "Invalid response format", data)
+                else:
+                    self.log_test("Advanced Search Name", False, 
+                                f"Search failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("Advanced Search Name", False, f"Exception: {str(e)}")
+
+        # Test Case 2: Search with multiple fields
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/beneficiaries/search/advanced?q=MH&fields=name,certificate_number", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "results" in data:
+                        self.log_test("Advanced Search Multiple Fields", True, 
+                                    f"Multi-field search working, found {len(data['results'])} results")
+                    else:
+                        self.log_test("Advanced Search Multiple Fields", False, 
+                                    "Invalid response format")
+                else:
+                    self.log_test("Advanced Search Multiple Fields", False, 
+                                f"Search failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("Advanced Search Multiple Fields", False, f"Exception: {str(e)}")
+
+    def test_delete_beneficiary(self):
+        """Test soft delete beneficiary endpoint"""
+        print("\n=== Testing Delete Beneficiary ===")
+        
+        if "valid_beneficiary" in self.beneficiaries:
+            beneficiary_id = self.beneficiaries["valid_beneficiary"]["beneficiary_id"]
+            
+            # Test Case 1: Try to delete as field worker (should fail)
+            if "field_worker" in self.tokens:
+                try:
+                    response = self.make_request("DELETE", f"/beneficiaries/{beneficiary_id}", 
+                                              auth_token=self.tokens["field_worker"])
+                    if response.status_code == 403:
+                        self.log_test("Delete Beneficiary Field Worker Denied", True, 
+                                    "Correctly denied delete access to field worker")
+                    else:
+                        self.log_test("Delete Beneficiary Field Worker Denied", False, 
+                                    f"Should have failed with 403, got {response.status_code}")
+                except Exception as e:
+                    self.log_test("Delete Beneficiary Field Worker Denied", False, f"Exception: {str(e)}")
+
+            # Test Case 2: Delete as district officer
+            if "district_officer" in self.tokens:
+                try:
+                    response = self.make_request("DELETE", f"/beneficiaries/{beneficiary_id}", 
+                                              auth_token=self.tokens["district_officer"])
+                    if response.status_code == 200:
+                        data = response.json()
+                        if "message" in data:
+                            self.log_test("Delete Beneficiary District Officer", True, 
+                                        "Successfully soft deleted beneficiary")
+                        else:
+                            self.log_test("Delete Beneficiary District Officer", False, 
+                                        "Invalid response format", data)
+                    else:
+                        self.log_test("Delete Beneficiary District Officer", False, 
+                                    f"Delete failed with status {response.status_code}")
+                except Exception as e:
+                    self.log_test("Delete Beneficiary District Officer", False, f"Exception: {str(e)}")
+
     def test_logout(self):
         """Test logout endpoint"""
         print("\n=== Testing Logout ===")
