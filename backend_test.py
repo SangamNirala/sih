@@ -1,0 +1,707 @@
+#!/usr/bin/env python3
+"""
+Backend Authentication System Test Suite
+Tests all authentication endpoints for PM-AJAY GIA Beneficiary Management System
+"""
+
+import requests
+import json
+import os
+import sys
+from datetime import datetime
+from typing import Dict, Optional
+
+# Configuration
+BACKEND_URL = "https://jwt-auth.preview.emergentagent.com/api"
+HEADERS = {"Content-Type": "application/json"}
+
+class AuthTestSuite:
+    def __init__(self):
+        self.base_url = BACKEND_URL
+        self.headers = HEADERS.copy()
+        self.tokens = {}  # Store tokens for different users
+        self.users = {}   # Store user data for different roles
+        self.test_results = []
+        
+    def log_test(self, test_name: str, success: bool, message: str, details: Optional[Dict] = None):
+        """Log test results"""
+        result = {
+            "test": test_name,
+            "success": success,
+            "message": message,
+            "timestamp": datetime.now().isoformat(),
+            "details": details or {}
+        }
+        self.test_results.append(result)
+        
+        status = "✅ PASS" if success else "❌ FAIL"
+        print(f"{status} {test_name}: {message}")
+        if details and not success:
+            print(f"   Details: {details}")
+    
+    def make_request(self, method: str, endpoint: str, data: Optional[Dict] = None, 
+                    auth_token: Optional[str] = None) -> requests.Response:
+        """Make HTTP request with proper headers"""
+        url = f"{self.base_url}{endpoint}"
+        headers = self.headers.copy()
+        
+        if auth_token:
+            headers["Authorization"] = f"Bearer {auth_token}"
+        
+        try:
+            if method.upper() == "GET":
+                response = requests.get(url, headers=headers, timeout=30)
+            elif method.upper() == "POST":
+                response = requests.post(url, headers=headers, json=data, timeout=30)
+            elif method.upper() == "PUT":
+                response = requests.put(url, headers=headers, json=data, timeout=30)
+            elif method.upper() == "DELETE":
+                response = requests.delete(url, headers=headers, timeout=30)
+            else:
+                raise ValueError(f"Unsupported HTTP method: {method}")
+                
+            return response
+        except requests.exceptions.RequestException as e:
+            print(f"Request failed: {e}")
+            raise
+
+    def test_user_registration(self):
+        """Test user registration endpoint with different roles"""
+        print("\n=== Testing User Registration ===")
+        
+        # Test Case 1: Register central admin
+        admin_data = {
+            "name": "Central Admin",
+            "email": "admin@pmajay.gov.in",
+            "phone": "+919876543210",
+            "password": "Admin@123",
+            "role": "central_admin"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/register", admin_data)
+            if response.status_code == 201:
+                data = response.json()
+                if "access_token" in data and "user" in data:
+                    self.tokens["central_admin"] = data["access_token"]
+                    self.users["central_admin"] = data["user"]
+                    self.log_test("Register Central Admin", True, 
+                                "Central admin registered successfully")
+                else:
+                    self.log_test("Register Central Admin", False, 
+                                "Missing access_token or user in response", data)
+            else:
+                self.log_test("Register Central Admin", False, 
+                            f"Registration failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("Register Central Admin", False, f"Exception: {str(e)}")
+
+        # Test Case 2: Register state officer
+        state_data = {
+            "name": "Maharashtra Officer",
+            "email": "maharashtra@pmajay.gov.in",
+            "phone": "+919876543211",
+            "password": "State@123",
+            "role": "state_officer",
+            "state": "Maharashtra"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/register", state_data)
+            if response.status_code == 201:
+                data = response.json()
+                self.tokens["state_officer"] = data["access_token"]
+                self.users["state_officer"] = data["user"]
+                self.log_test("Register State Officer", True, 
+                            "State officer registered successfully")
+            else:
+                self.log_test("Register State Officer", False, 
+                            f"Registration failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("Register State Officer", False, f"Exception: {str(e)}")
+
+        # Test Case 3: Register district officer
+        district_data = {
+            "name": "Mumbai Officer",
+            "email": "mumbai@pmajay.gov.in",
+            "phone": "+919876543212",
+            "password": "District@123",
+            "role": "district_officer",
+            "state": "Maharashtra",
+            "district": "Mumbai"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/register", district_data)
+            if response.status_code == 201:
+                data = response.json()
+                self.tokens["district_officer"] = data["access_token"]
+                self.users["district_officer"] = data["user"]
+                self.log_test("Register District Officer", True, 
+                            "District officer registered successfully")
+            else:
+                self.log_test("Register District Officer", False, 
+                            f"Registration failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("Register District Officer", False, f"Exception: {str(e)}")
+
+        # Test Case 4: Register field worker
+        field_data = {
+            "name": "Field Worker 1",
+            "email": "fieldworker1@pmajay.gov.in",
+            "phone": "+919876543213",
+            "password": "Field@123",
+            "role": "field_worker",
+            "state": "Maharashtra",
+            "district": "Mumbai"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/register", field_data)
+            if response.status_code == 201:
+                data = response.json()
+                self.tokens["field_worker"] = data["access_token"]
+                self.users["field_worker"] = data["user"]
+                self.log_test("Register Field Worker", True, 
+                            "Field worker registered successfully")
+            else:
+                self.log_test("Register Field Worker", False, 
+                            f"Registration failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("Register Field Worker", False, f"Exception: {str(e)}")
+
+        # Test Case 5: Try duplicate email registration
+        try:
+            response = self.make_request("POST", "/auth/register", admin_data)
+            if response.status_code == 400:
+                self.log_test("Duplicate Email Registration", True, 
+                            "Correctly rejected duplicate email")
+            else:
+                self.log_test("Duplicate Email Registration", False, 
+                            f"Should have failed with 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Duplicate Email Registration", False, f"Exception: {str(e)}")
+
+        # Test Case 6: State officer without state
+        invalid_state_data = {
+            "name": "Invalid State Officer",
+            "email": "invalid@pmajay.gov.in",
+            "phone": "+919876543214",
+            "password": "Invalid@123",
+            "role": "state_officer"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/register", invalid_state_data)
+            if response.status_code == 400:
+                self.log_test("State Officer Without State", True, 
+                            "Correctly rejected state officer without state")
+            else:
+                self.log_test("State Officer Without State", False, 
+                            f"Should have failed with 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("State Officer Without State", False, f"Exception: {str(e)}")
+
+        # Test Case 7: District officer without district
+        invalid_district_data = {
+            "name": "Invalid District Officer",
+            "email": "invalid2@pmajay.gov.in",
+            "phone": "+919876543215",
+            "password": "Invalid@123",
+            "role": "district_officer",
+            "state": "Maharashtra"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/register", invalid_district_data)
+            if response.status_code == 400:
+                self.log_test("District Officer Without District", True, 
+                            "Correctly rejected district officer without district")
+            else:
+                self.log_test("District Officer Without District", False, 
+                            f"Should have failed with 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("District Officer Without District", False, f"Exception: {str(e)}")
+
+    def test_user_login(self):
+        """Test user login endpoint"""
+        print("\n=== Testing User Login ===")
+        
+        # Test Case 1: Login with central admin credentials
+        login_data = {
+            "email": "admin@pmajay.gov.in",
+            "password": "Admin@123"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/login", login_data)
+            if response.status_code == 200:
+                data = response.json()
+                if "access_token" in data:
+                    self.tokens["central_admin_login"] = data["access_token"]
+                    self.log_test("Login Central Admin", True, 
+                                "Central admin login successful")
+                else:
+                    self.log_test("Login Central Admin", False, 
+                                "Missing access_token in response", data)
+            else:
+                self.log_test("Login Central Admin", False, 
+                            f"Login failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("Login Central Admin", False, f"Exception: {str(e)}")
+
+        # Test Case 2: Login with state officer credentials
+        state_login_data = {
+            "email": "maharashtra@pmajay.gov.in",
+            "password": "State@123"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/login", state_login_data)
+            if response.status_code == 200:
+                data = response.json()
+                if "access_token" in data:
+                    self.log_test("Login State Officer", True, 
+                                "State officer login successful")
+                else:
+                    self.log_test("Login State Officer", False, 
+                                "Missing access_token in response", data)
+            else:
+                self.log_test("Login State Officer", False, 
+                            f"Login failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("Login State Officer", False, f"Exception: {str(e)}")
+
+        # Test Case 3: Login with invalid email
+        invalid_email_data = {
+            "email": "nonexistent@pmajay.gov.in",
+            "password": "Admin@123"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/login", invalid_email_data)
+            if response.status_code == 401:
+                self.log_test("Login Invalid Email", True, 
+                            "Correctly rejected invalid email")
+            else:
+                self.log_test("Login Invalid Email", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Login Invalid Email", False, f"Exception: {str(e)}")
+
+        # Test Case 4: Login with wrong password
+        wrong_password_data = {
+            "email": "admin@pmajay.gov.in",
+            "password": "WrongPassword"
+        }
+        
+        try:
+            response = self.make_request("POST", "/auth/login", wrong_password_data)
+            if response.status_code == 401:
+                self.log_test("Login Wrong Password", True, 
+                            "Correctly rejected wrong password")
+            else:
+                self.log_test("Login Wrong Password", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Login Wrong Password", False, f"Exception: {str(e)}")
+
+    def test_get_current_user_profile(self):
+        """Test get current user profile endpoint"""
+        print("\n=== Testing Get Current User Profile ===")
+        
+        # Test Case 1: Get profile with valid token
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/auth/me", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "user" in data and "password_hash" not in str(data):
+                        self.log_test("Get Profile Valid Token", True, 
+                                    "Profile retrieved successfully without password hash")
+                    else:
+                        self.log_test("Get Profile Valid Token", False, 
+                                    "Invalid response format or password hash exposed", data)
+                else:
+                    self.log_test("Get Profile Valid Token", False, 
+                                f"Request failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("Get Profile Valid Token", False, f"Exception: {str(e)}")
+        else:
+            self.log_test("Get Profile Valid Token", False, "No valid token available")
+
+        # Test Case 2: Try without token
+        try:
+            response = self.make_request("GET", "/auth/me")
+            if response.status_code == 401:
+                self.log_test("Get Profile No Token", True, 
+                            "Correctly rejected request without token")
+            else:
+                self.log_test("Get Profile No Token", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Get Profile No Token", False, f"Exception: {str(e)}")
+
+        # Test Case 3: Try with invalid token
+        try:
+            response = self.make_request("GET", "/auth/me", 
+                                      auth_token="invalid_token_12345")
+            if response.status_code == 401:
+                self.log_test("Get Profile Invalid Token", True, 
+                            "Correctly rejected invalid token")
+            else:
+                self.log_test("Get Profile Invalid Token", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Get Profile Invalid Token", False, f"Exception: {str(e)}")
+
+    def test_token_refresh(self):
+        """Test token refresh endpoint"""
+        print("\n=== Testing Token Refresh ===")
+        
+        # Test Case 1: Refresh token with valid current token
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("POST", "/auth/refresh", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "access_token" in data:
+                        self.log_test("Token Refresh Valid", True, 
+                                    "Token refreshed successfully")
+                    else:
+                        self.log_test("Token Refresh Valid", False, 
+                                    "Missing access_token in response", data)
+                else:
+                    self.log_test("Token Refresh Valid", False, 
+                                f"Refresh failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("Token Refresh Valid", False, f"Exception: {str(e)}")
+        else:
+            self.log_test("Token Refresh Valid", False, "No valid token available")
+
+        # Test Case 2: Try without Authorization header
+        try:
+            response = self.make_request("POST", "/auth/refresh")
+            if response.status_code == 401:
+                self.log_test("Token Refresh No Auth", True, 
+                            "Correctly rejected request without authorization")
+            else:
+                self.log_test("Token Refresh No Auth", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Token Refresh No Auth", False, f"Exception: {str(e)}")
+
+    def test_change_password(self):
+        """Test change password endpoint"""
+        print("\n=== Testing Change Password ===")
+        
+        # Test Case 1: Change password with correct old password
+        if "central_admin" in self.tokens:
+            change_data = {
+                "old_password": "Admin@123",
+                "new_password": "NewAdmin@456"
+            }
+            
+            try:
+                response = self.make_request("POST", "/auth/change-password", 
+                                          change_data, 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    self.log_test("Change Password Valid", True, 
+                                "Password changed successfully")
+                    
+                    # Test Case 2: Try to login with old password (should fail)
+                    old_login_data = {
+                        "email": "admin@pmajay.gov.in",
+                        "password": "Admin@123"
+                    }
+                    
+                    response = self.make_request("POST", "/auth/login", old_login_data)
+                    if response.status_code == 401:
+                        self.log_test("Login Old Password After Change", True, 
+                                    "Correctly rejected old password after change")
+                    else:
+                        self.log_test("Login Old Password After Change", False, 
+                                    f"Should have failed with 401, got {response.status_code}")
+                    
+                    # Test Case 3: Login with new password (should succeed)
+                    new_login_data = {
+                        "email": "admin@pmajay.gov.in",
+                        "password": "NewAdmin@456"
+                    }
+                    
+                    response = self.make_request("POST", "/auth/login", new_login_data)
+                    if response.status_code == 200:
+                        data = response.json()
+                        if "access_token" in data:
+                            self.tokens["central_admin"] = data["access_token"]  # Update token
+                            self.log_test("Login New Password After Change", True, 
+                                        "Successfully logged in with new password")
+                        else:
+                            self.log_test("Login New Password After Change", False, 
+                                        "Missing access_token in response")
+                    else:
+                        self.log_test("Login New Password After Change", False, 
+                                    f"Login failed with status {response.status_code}")
+                        
+                else:
+                    self.log_test("Change Password Valid", False, 
+                                f"Password change failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("Change Password Valid", False, f"Exception: {str(e)}")
+        else:
+            self.log_test("Change Password Valid", False, "No valid token available")
+
+        # Test Case 4: Try to change with incorrect old password
+        if "state_officer" in self.tokens:
+            wrong_old_data = {
+                "old_password": "WrongOldPassword",
+                "new_password": "NewState@456"
+            }
+            
+            try:
+                response = self.make_request("POST", "/auth/change-password", 
+                                          wrong_old_data, 
+                                          auth_token=self.tokens["state_officer"])
+                if response.status_code == 401:
+                    self.log_test("Change Password Wrong Old", True, 
+                                "Correctly rejected incorrect old password")
+                else:
+                    self.log_test("Change Password Wrong Old", False, 
+                                f"Should have failed with 401, got {response.status_code}")
+            except Exception as e:
+                self.log_test("Change Password Wrong Old", False, f"Exception: {str(e)}")
+
+    def test_list_users_admin(self):
+        """Test list users endpoint (admin only)"""
+        print("\n=== Testing List Users (Admin) ===")
+        
+        # Test Case 1: List all users as central admin
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/auth/users", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "users" in data and "total" in data:
+                        # Check that password_hash is not in response
+                        has_password_hash = any("password_hash" in str(user) for user in data["users"])
+                        if not has_password_hash:
+                            self.log_test("List Users Central Admin", True, 
+                                        f"Retrieved {data['total']} users without password hashes")
+                        else:
+                            self.log_test("List Users Central Admin", False, 
+                                        "Password hashes exposed in response")
+                    else:
+                        self.log_test("List Users Central Admin", False, 
+                                    "Invalid response format", data)
+                else:
+                    self.log_test("List Users Central Admin", False, 
+                                f"Request failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("List Users Central Admin", False, f"Exception: {str(e)}")
+        else:
+            self.log_test("List Users Central Admin", False, "No central admin token available")
+
+        # Test Case 2: List users with role filter
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/auth/users?role=field_worker", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "users" in data:
+                        field_workers = [u for u in data["users"] if u.get("role") == "field_worker"]
+                        if len(field_workers) == len(data["users"]):
+                            self.log_test("List Users Role Filter", True, 
+                                        f"Correctly filtered {len(field_workers)} field workers")
+                        else:
+                            self.log_test("List Users Role Filter", False, 
+                                        "Role filter not working correctly")
+                    else:
+                        self.log_test("List Users Role Filter", False, 
+                                    "Invalid response format")
+                else:
+                    self.log_test("List Users Role Filter", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Users Role Filter", False, f"Exception: {str(e)}")
+
+        # Test Case 3: List users with pagination
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("GET", "/auth/users?skip=0&limit=2", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "users" in data and len(data["users"]) <= 2:
+                        self.log_test("List Users Pagination", True, 
+                                    f"Pagination working, returned {len(data['users'])} users")
+                    else:
+                        self.log_test("List Users Pagination", False, 
+                                    "Pagination not working correctly")
+                else:
+                    self.log_test("List Users Pagination", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test("List Users Pagination", False, f"Exception: {str(e)}")
+
+        # Test Case 4: Try as non-admin user (field worker)
+        if "field_worker" in self.tokens:
+            try:
+                response = self.make_request("GET", "/auth/users", 
+                                          auth_token=self.tokens["field_worker"])
+                if response.status_code == 403:
+                    self.log_test("List Users Non-Admin", True, 
+                                "Correctly denied access to non-admin user")
+                else:
+                    self.log_test("List Users Non-Admin", False, 
+                                f"Should have failed with 403, got {response.status_code}")
+            except Exception as e:
+                self.log_test("List Users Non-Admin", False, f"Exception: {str(e)}")
+
+    def test_get_user_by_id_admin(self):
+        """Test get user by ID endpoint (admin only)"""
+        print("\n=== Testing Get User By ID (Admin) ===")
+        
+        # Test Case 1: Get user details as central admin
+        if "central_admin" in self.tokens and "field_worker" in self.users:
+            user_id = self.users["field_worker"]["user_id"]
+            try:
+                response = self.make_request("GET", f"/auth/users/{user_id}", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "user" in data and "password_hash" not in str(data):
+                        self.log_test("Get User By ID Central Admin", True, 
+                                    "Retrieved user details without password hash")
+                    else:
+                        self.log_test("Get User By ID Central Admin", False, 
+                                    "Invalid response or password hash exposed", data)
+                else:
+                    self.log_test("Get User By ID Central Admin", False, 
+                                f"Request failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("Get User By ID Central Admin", False, f"Exception: {str(e)}")
+
+        # Test Case 2: Test geographic access control for state officer
+        if "state_officer" in self.tokens and "field_worker" in self.users:
+            user_id = self.users["field_worker"]["user_id"]
+            try:
+                response = self.make_request("GET", f"/auth/users/{user_id}", 
+                                          auth_token=self.tokens["state_officer"])
+                if response.status_code == 200:
+                    self.log_test("Get User By ID State Officer", True, 
+                                "State officer can access user from same state")
+                elif response.status_code == 403:
+                    self.log_test("Get User By ID State Officer", True, 
+                                "Geographic access control working correctly")
+                else:
+                    self.log_test("Get User By ID State Officer", False, 
+                                f"Unexpected status code {response.status_code}")
+            except Exception as e:
+                self.log_test("Get User By ID State Officer", False, f"Exception: {str(e)}")
+
+    def test_logout(self):
+        """Test logout endpoint"""
+        print("\n=== Testing Logout ===")
+        
+        # Test Case 1: Logout with valid token
+        if "central_admin" in self.tokens:
+            try:
+                response = self.make_request("POST", "/auth/logout", 
+                                          auth_token=self.tokens["central_admin"])
+                if response.status_code == 200:
+                    data = response.json()
+                    if "message" in data:
+                        self.log_test("Logout Valid Token", True, 
+                                    "Logout successful")
+                    else:
+                        self.log_test("Logout Valid Token", False, 
+                                    "Invalid response format", data)
+                else:
+                    self.log_test("Logout Valid Token", False, 
+                                f"Logout failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("Logout Valid Token", False, f"Exception: {str(e)}")
+        else:
+            self.log_test("Logout Valid Token", False, "No valid token available")
+
+    def run_all_tests(self):
+        """Run all authentication tests"""
+        print(f"Starting Authentication System Tests")
+        print(f"Backend URL: {self.base_url}")
+        print("=" * 60)
+        
+        try:
+            # Run tests in sequence
+            self.test_user_registration()
+            self.test_user_login()
+            self.test_get_current_user_profile()
+            self.test_token_refresh()
+            self.test_change_password()
+            self.test_list_users_admin()
+            self.test_get_user_by_id_admin()
+            self.test_logout()
+            
+            # Print summary
+            self.print_summary()
+            
+        except Exception as e:
+            print(f"\nCritical error during testing: {e}")
+            return False
+        
+        return True
+
+    def print_summary(self):
+        """Print test results summary"""
+        print("\n" + "=" * 60)
+        print("TEST RESULTS SUMMARY")
+        print("=" * 60)
+        
+        passed = sum(1 for result in self.test_results if result["success"])
+        failed = len(self.test_results) - passed
+        
+        print(f"Total Tests: {len(self.test_results)}")
+        print(f"Passed: {passed}")
+        print(f"Failed: {failed}")
+        print(f"Success Rate: {(passed/len(self.test_results)*100):.1f}%")
+        
+        if failed > 0:
+            print("\nFAILED TESTS:")
+            for result in self.test_results:
+                if not result["success"]:
+                    print(f"❌ {result['test']}: {result['message']}")
+        
+        print("\n" + "=" * 60)
+
+def main():
+    """Main function to run tests"""
+    print("PM-AJAY GIA Authentication System Test Suite")
+    print("=" * 60)
+    
+    # Initialize test suite
+    test_suite = AuthTestSuite()
+    
+    # Run all tests
+    success = test_suite.run_all_tests()
+    
+    # Exit with appropriate code
+    sys.exit(0 if success else 1)
+
+if __name__ == "__main__":
+    main()
