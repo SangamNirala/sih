@@ -116,7 +116,7 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
               <div className="flex items-center justify-center h-full">
                 <img
                   src={previewUrl}
-                  alt={document.file_name}
+                  alt={documentData.file_name}
                   style={{ transform: `scale(${zoom / 100})` }}
                   className="max-w-full transition-transform"
                 />
@@ -127,7 +127,7 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
               <iframe
                 src={previewUrl}
                 className="w-full h-full border-0"
-                title={document.file_name}
+                title={documentData.file_name}
               />
             )}
 
@@ -136,7 +136,7 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
                 <div className="text-center">
                   <p className="text-gray-600 mb-4">Preview not available for this file type</p>
                   <button
-                    onClick={() => onDownload(document)}
+                    onClick={() => onDownload(documentData)}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                   >
                     Download to View
