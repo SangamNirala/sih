@@ -265,3 +265,227 @@ async def ai_health_check():
             "status": "unhealthy",
             "message": f"Gemini AI service error: {str(e)}"
         }
+
+
+@ai_router.post("/verify-document")
+async def verify_document_endpoint(
+    request: Dict[str, Any],
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Verify document using AI Vision
+    
+    Analyzes document image/PDF and:
+    - Extracts text and structured data
+    - Verifies authenticity
+    - Detects fraud indicators
+    - Cross-checks with beneficiary data
+    - Provides confidence score
+    
+    **Request Body:**
+    ```json
+    {
+      "document_id": "uuid",
+      "cross_validate": true  // Optional: cross-check with beneficiary data
+    }
+    ```
+    
+    **Authentication Required:** Yes
+    
+    **Roles Allowed:** central_admin, state_officer, district_officer, field_worker
+    """
+    try:
+        document_id = request.get("document_id")
+        cross_validate = request.get("cross_validate", True)
+        
+        if not document_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="document_id is required"
+            )
+        
+        # Fetch document from database
+        document_doc = await documents_collection.find_one({"document_id": document_id})
+        
+        if not document_doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Document not found: {document_id}"
+            )
+        
+        # Check if file exists
+        file_path = document_doc.get("file_path")
+        if not file_path or not os.path.exists(file_path):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document file not found on server"
+            )
+        
+        # Get beneficiary data for cross-validation if requested
+        expected_data = None
+        if cross_validate and document_doc.get("beneficiary_id"):
+            beneficiary_doc = await beneficiaries_collection.find_one({
+                "beneficiary_id": document_doc["beneficiary_id"]
+            })
+            
+            if beneficiary_doc:
+                expected_data = {
+                    "name": beneficiary_doc.get("personal_info", {}).get("name"),
+                    "father_name": beneficiary_doc.get("personal_info", {}).get("father_name"),
+                    "dob": beneficiary_doc.get("personal_info", {}).get("dob"),
+                    "state": beneficiary_doc.get("state"),
+                    "district": beneficiary_doc.get("district")
+                }
+        
+        # Perform AI verification
+        logger.info(f"Starting AI verification for document {document_id}")
+        
+        verification_result = await verify_document(
+            document_data=document_doc,
+            document_file_path=file_path,
+            expected_beneficiary_data=expected_data
+        )
+        
+        # Update document in database with verification results
+        update_data = {
+            "ai_verification_status": "verified" if verification_result["verified"] else "flagged",
+            "ai_extracted_data": verification_result.get("extracted_data", {}),
+            "ai_confidence_score": verification_result.get("confidence_score", 0),
+            "ai_issues": verification_result.get("issues", []),
+            "ai_verification_details": {
+                "verified": verification_result["verified"],
+                "confidence_score": verification_result["confidence_score"],
+                "document_quality": verification_result.get("document_quality"),
+                "authenticity_indicators": verification_result.get("authenticity_indicators", {}),
+                "fraud_indicators": verification_result.get("fraud_indicators", []),
+                "suggestions": verification_result.get("suggestions", ""),
+                "consistency_check": verification_result.get("consistency_check", {}),
+                "verified_at": verification_result["verified_at"],
+                "verified_by_user": current_user["user_id"]
+            }
+        }
+        
+        await documents_collection.update_one(
+            {"document_id": document_id},
+            {"$set": update_data}
+        )
+        
+        # Log action
+        await audit_logs_collection.insert_one({
+            "user_id": current_user["user_id"],
+            "action": "AI_DOCUMENT_VERIFICATION",
+            "entity_type": "document",
+            "entity_id": document_id,
+            "timestamp": verification_result["verified_at"],
+            "details": {
+                "document_type": document_doc.get("document_type"),
+                "verified": verification_result["verified"],
+                "confidence": verification_result["confidence_score"]
+            }
+        })
+        
+        return {
+            "success": True,
+            "verification": verification_result,
+            "message": "Document verification completed successfully"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in document verification endpoint: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Document verification failed: {str(e)}"
+        )
+
+
+@ai_router.post("/batch-verify-documents")
+async def batch_verify_documents(
+    request: Dict[str, Any],
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Verify multiple documents for a beneficiary
+    
+    **Request Body:**
+    ```json
+    {
+      "beneficiary_id": "uuid",
+      "document_types": ["sc_certificate", "income_proof"]  // Optional: specific types
+    }
+    ```
+    """
+    try:
+        beneficiary_id = request.get("beneficiary_id")
+        specific_types = request.get("document_types")
+        
+        if not beneficiary_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="beneficiary_id is required"
+            )
+        
+        # Find all documents for beneficiary
+        query = {"beneficiary_id": beneficiary_id}
+        
+        if specific_types:
+            query["document_type"] = {"$in": specific_types}
+        
+        documents = await documents_collection.find(query).to_list(length=100)
+        
+        if not documents:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No documents found for this beneficiary"
+            )
+        
+        # Verify each document
+        results = []
+        for doc in documents:
+            try:
+                # Call single verification endpoint logic
+                verification = await verify_document_endpoint(
+                    {"document_id": doc["document_id"], "cross_validate": True},
+                    current_user
+                )
+                results.append({
+                    "document_id": doc["document_id"],
+                    "document_type": doc.get("document_type"),
+                    "success": True,
+                    "verification": verification["verification"]
+                })
+            except Exception as e:
+                results.append({
+                    "document_id": doc["document_id"],
+                    "document_type": doc.get("document_type"),
+                    "success": False,
+                    "error": str(e)
+                })
+        
+        # Summary
+        total = len(results)
+        verified = sum(1 for r in results if r.get("success") and r.get("verification", {}).get("verified"))
+        flagged = sum(1 for r in results if r.get("success") and not r.get("verification", {}).get("verified"))
+        errors = sum(1 for r in results if not r.get("success"))
+        
+        return {
+            "success": True,
+            "summary": {
+                "total_documents": total,
+                "verified": verified,
+                "flagged": flagged,
+                "errors": errors
+            },
+            "results": results,
+            "message": f"Batch verification completed: {verified}/{total} verified"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in batch verification: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Batch verification failed: {str(e)}"
+        )
