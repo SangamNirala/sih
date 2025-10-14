@@ -153,7 +153,7 @@ class BeneficiaryTestSuite:
         # Test Case 4: Register field worker
         field_data = {
             "name": "Field Worker 1",
-            "email": "fieldworker1@pmajay.gov.in",
+            "email": f"fieldworker1{timestamp}@pmajay.gov.in",
             "phone": "+919876543213",
             "password": "Field@123",
             "role": "field_worker",
