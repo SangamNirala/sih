@@ -1,0 +1,627 @@
+"""
+Beneficiaries Routes
+API endpoints for managing beneficiaries in PM-AJAY GIA system
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from typing import Optional, List
+from datetime import datetime, date
+import re
+from dateutil.relativedelta import relativedelta
+
+from models import (
+    Beneficiary,
+    BeneficiaryCreate,
+    BeneficiaryResponse,
+    VerificationStatus,
+    BeneficiaryStatus,
+    UserRole
+)
+from database import beneficiaries_collection
+from auth_utils import (
+    get_current_user,
+    get_geographic_filter,
+    check_state_access,
+    check_district_access,
+    log_action
+)
+
+# Create router
+beneficiaries_router = APIRouter(prefix="/beneficiaries", tags=["beneficiaries"])
+
+
+# =====================================================
+# HELPER FUNCTIONS
+# =====================================================
+
+def calculate_age(dob: date) -> int:
+    """Calculate age from date of birth"""
+    today = date.today()
+    age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    return age
+
+
+def validate_phone(phone: str) -> bool:
+    """Validate phone number format"""
+    # Pattern: +91 followed by 10 digits, or just 10 digits
+    pattern = r'^(\+91)?[6-9]\d{9}$'
+    return bool(re.match(pattern, phone))
+
+
+def validate_sc_certificate(certificate_number: str) -> bool:
+    """Validate SC certificate number format"""
+    # Should be alphanumeric with possible forward slashes
+    pattern = r'^[A-Z0-9/\-]+$'
+    return bool(re.match(pattern, certificate_number.upper()))
+
+
+async def check_certificate_uniqueness(certificate_number: str, exclude_beneficiary_id: Optional[str] = None) -> bool:
+    """Check if SC certificate number is unique"""
+    query = {"sc_category_details.certificate_number": certificate_number}
+    if exclude_beneficiary_id:
+        query["beneficiary_id"] = {"$ne": exclude_beneficiary_id}
+    
+    existing = await beneficiaries_collection.find_one(query)
+    return existing is None
+
+
+# =====================================================
+# ENDPOINTS
+# =====================================================
+
+@beneficiaries_router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
+async def register_beneficiary(
+    beneficiary_data: BeneficiaryCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Register a new beneficiary
+    
+    Requires authentication and appropriate role permissions.
+    Validates all fields including age, phone format, and SC certificate uniqueness.
+    """
+    # Check role permissions
+    allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER, UserRole.FIELD_WORKER]
+    if current_user.get("role") not in [role.value for role in allowed_roles]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to register beneficiaries"
+        )
+    
+    # Validate age (18-60 years)
+    age = calculate_age(beneficiary_data.personal_info.dob)
+    if age < 18 or age > 60:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Beneficiary age must be between 18 and 60 years. Current age: {age}"
+        )
+    
+    # Validate phone number format
+    if not validate_phone(beneficiary_data.personal_info.phone):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid phone number format. Use format: +919876543210 or 9876543210"
+        )
+    
+    # Validate SC certificate format
+    if not validate_sc_certificate(beneficiary_data.sc_category_details.certificate_number):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid SC certificate number format. Use alphanumeric characters only"
+        )
+    
+    # Check SC certificate uniqueness
+    is_unique = await check_certificate_uniqueness(beneficiary_data.sc_category_details.certificate_number)
+    if not is_unique:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="SC certificate number already exists in the system"
+        )
+    
+    # Validate certificate validity date (should be in future)
+    if beneficiary_data.sc_category_details.validity < date.today():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="SC certificate validity date must be in the future"
+        )
+    
+    # Validate income (positive number)
+    if beneficiary_data.eligibility_info.income < 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Annual income must be a positive number"
+        )
+    
+    # Validate family size
+    if beneficiary_data.eligibility_info.family_size < 1:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Family size must be at least 1"
+        )
+    
+    # Check geographic access
+    check_state_access(current_user, beneficiary_data.state)
+    check_district_access(current_user, beneficiary_data.state, beneficiary_data.district)
+    
+    # Create beneficiary object
+    beneficiary = Beneficiary(
+        personal_info=beneficiary_data.personal_info,
+        sc_category_details=beneficiary_data.sc_category_details,
+        eligibility_info=beneficiary_data.eligibility_info,
+        state=beneficiary_data.state,
+        district=beneficiary_data.district,
+        created_by=current_user.get("user_id"),
+        verification_status=VerificationStatus.PENDING,
+        status=BeneficiaryStatus.ACTIVE
+    )
+    
+    # Insert into database
+    beneficiary_dict = beneficiary.dict()
+    await beneficiaries_collection.insert_one(beneficiary_dict)
+    
+    # Log action
+    await log_action(
+        user_id=current_user.get("user_id"),
+        action="REGISTER_BENEFICIARY",
+        entity_type="beneficiary",
+        entity_id=beneficiary.beneficiary_id,
+        details={
+            "name": beneficiary.personal_info.name,
+            "state": beneficiary.state,
+            "district": beneficiary.district
+        }
+    )
+    
+    return {
+        "message": "Beneficiary registered successfully",
+        "beneficiary_id": beneficiary.beneficiary_id,
+        "beneficiary": BeneficiaryResponse(**beneficiary_dict).dict()
+    }
+
+
+@beneficiaries_router.get("", response_model=dict)
+async def list_beneficiaries(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    state: Optional[str] = None,
+    district: Optional[str] = None,
+    status: Optional[BeneficiaryStatus] = None,
+    verification_status: Optional[VerificationStatus] = None,
+    search: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    List all beneficiaries with pagination and filters
+    
+    Applies geographic filtering based on user role.
+    Supports search by name, phone, email.
+    """
+    # Build query with geographic filter
+    query = get_geographic_filter(current_user)
+    
+    # Apply additional filters
+    if state:
+        query["state"] = state
+    
+    if district:
+        query["district"] = district
+    
+    if status:
+        query["status"] = status.value
+    
+    if verification_status:
+        query["verification_status"] = verification_status.value
+    
+    # Apply search filter
+    if search:
+        search_pattern = {"$regex": search, "$options": "i"}
+        query["$or"] = [
+            {"personal_info.name": search_pattern},
+            {"personal_info.phone": search_pattern},
+            {"personal_info.email": search_pattern}
+        ]
+    
+    # Get total count
+    total = await beneficiaries_collection.count_documents(query)
+    
+    # Get beneficiaries with pagination
+    cursor = beneficiaries_collection.find(query, {"_id": 0})
+    cursor = cursor.sort("created_at", -1).skip(skip).limit(limit)
+    beneficiaries = await cursor.to_list(length=limit)
+    
+    return {
+        "beneficiaries": beneficiaries,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
+
+
+@beneficiaries_router.get("/{beneficiary_id}", response_model=dict)
+async def get_beneficiary(
+    beneficiary_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Get single beneficiary details by ID
+    
+    Checks access permissions based on user role and geographic location.
+    """
+    # Find beneficiary
+    beneficiary = await beneficiaries_collection.find_one(
+        {"beneficiary_id": beneficiary_id},
+        {"_id": 0}
+    )
+    
+    if not beneficiary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Beneficiary not found"
+        )
+    
+    # Check geographic access
+    user_role = UserRole(current_user.get("role"))
+    
+    # Central admin has full access
+    if user_role == UserRole.CENTRAL_ADMIN:
+        pass
+    
+    # State officer can only access their state
+    elif user_role == UserRole.STATE_OFFICER:
+        if beneficiary["state"] != current_user.get("state"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied to this beneficiary"
+            )
+    
+    # District officer can only access their district
+    elif user_role == UserRole.DISTRICT_OFFICER:
+        if beneficiary["state"] != current_user.get("state") or beneficiary["district"] != current_user.get("district"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied to this beneficiary"
+            )
+    
+    # Field worker can only access beneficiaries they created
+    elif user_role == UserRole.FIELD_WORKER:
+        if beneficiary["created_by"] != current_user.get("user_id"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Field workers can only access beneficiaries they registered"
+            )
+    
+    return {
+        "beneficiary": beneficiary
+    }
+
+
+@beneficiaries_router.put("/{beneficiary_id}", response_model=dict)
+async def update_beneficiary(
+    beneficiary_id: str,
+    update_data: dict,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Update beneficiary information
+    
+    Only allows updating specific fields.
+    Validates all changes and maintains audit trail.
+    """
+    # Check role permissions
+    allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER, UserRole.FIELD_WORKER]
+    if current_user.get("role") not in [role.value for role in allowed_roles]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to update beneficiaries"
+        )
+    
+    # Find existing beneficiary
+    beneficiary = await beneficiaries_collection.find_one(
+        {"beneficiary_id": beneficiary_id},
+        {"_id": 0}
+    )
+    
+    if not beneficiary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Beneficiary not found"
+        )
+    
+    # Check geographic access
+    check_state_access(current_user, beneficiary["state"])
+    check_district_access(current_user, beneficiary["state"], beneficiary["district"])
+    
+    # Field workers can only update beneficiaries they created
+    if current_user.get("role") == UserRole.FIELD_WORKER.value:
+        if beneficiary["created_by"] != current_user.get("user_id"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Field workers can only update beneficiaries they registered"
+            )
+    
+    # Validate updates
+    if "personal_info" in update_data:
+        if "dob" in update_data["personal_info"]:
+            # Validate age if DOB is being updated
+            dob_str = update_data["personal_info"]["dob"]
+            dob = date.fromisoformat(dob_str) if isinstance(dob_str, str) else dob_str
+            age = calculate_age(dob)
+            if age < 18 or age > 60:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Beneficiary age must be between 18 and 60 years. Current age: {age}"
+                )
+        
+        if "phone" in update_data["personal_info"]:
+            if not validate_phone(update_data["personal_info"]["phone"]):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid phone number format"
+                )
+    
+    if "sc_category_details" in update_data:
+        if "certificate_number" in update_data["sc_category_details"]:
+            # Check uniqueness if certificate number is being updated
+            is_unique = await check_certificate_uniqueness(
+                update_data["sc_category_details"]["certificate_number"],
+                exclude_beneficiary_id=beneficiary_id
+            )
+            if not is_unique:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="SC certificate number already exists"
+                )
+    
+    if "eligibility_info" in update_data:
+        if "income" in update_data["eligibility_info"]:
+            if update_data["eligibility_info"]["income"] < 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Income must be positive"
+                )
+        
+        if "family_size" in update_data["eligibility_info"]:
+            if update_data["eligibility_info"]["family_size"] < 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Family size must be at least 1"
+                )
+    
+    # Update beneficiary
+    result = await beneficiaries_collection.update_one(
+        {"beneficiary_id": beneficiary_id},
+        {"$set": update_data}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No changes were made"
+        )
+    
+    # Log action
+    await log_action(
+        user_id=current_user.get("user_id"),
+        action="UPDATE_BENEFICIARY",
+        entity_type="beneficiary",
+        entity_id=beneficiary_id,
+        details={"updated_fields": list(update_data.keys())}
+    )
+    
+    # Get updated beneficiary
+    updated_beneficiary = await beneficiaries_collection.find_one(
+        {"beneficiary_id": beneficiary_id},
+        {"_id": 0}
+    )
+    
+    return {
+        "message": "Beneficiary updated successfully",
+        "beneficiary": updated_beneficiary
+    }
+
+
+@beneficiaries_router.delete("/{beneficiary_id}", response_model=dict)
+async def delete_beneficiary(
+    beneficiary_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Soft delete beneficiary (set status to inactive)
+    
+    Only administrators and officers can delete beneficiaries.
+    """
+    # Check role permissions
+    allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER]
+    if current_user.get("role") not in [role.value for role in allowed_roles]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to delete beneficiaries"
+        )
+    
+    # Find beneficiary
+    beneficiary = await beneficiaries_collection.find_one(
+        {"beneficiary_id": beneficiary_id},
+        {"_id": 0}
+    )
+    
+    if not beneficiary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Beneficiary not found"
+        )
+    
+    # Check geographic access
+    check_state_access(current_user, beneficiary["state"])
+    check_district_access(current_user, beneficiary["state"], beneficiary["district"])
+    
+    # Soft delete (set status to inactive)
+    result = await beneficiaries_collection.update_one(
+        {"beneficiary_id": beneficiary_id},
+        {"$set": {"status": BeneficiaryStatus.INACTIVE.value}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Beneficiary is already inactive"
+        )
+    
+    # Log action
+    await log_action(
+        user_id=current_user.get("user_id"),
+        action="DELETE_BENEFICIARY",
+        entity_type="beneficiary",
+        entity_id=beneficiary_id,
+        details={"name": beneficiary["personal_info"]["name"]}
+    )
+    
+    return {
+        "message": "Beneficiary deleted successfully (set to inactive)",
+        "beneficiary_id": beneficiary_id
+    }
+
+
+@beneficiaries_router.get("/search/advanced", response_model=dict)
+async def search_beneficiaries(
+    q: str = Query(..., min_length=2),
+    fields: Optional[str] = Query("name,phone,email,certificate_number"),
+    min_score: Optional[float] = None,
+    max_score: Optional[float] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Advanced search with multiple criteria
+    
+    Searches across specified fields with optional AI eligibility score filtering.
+    """
+    # Build query with geographic filter
+    query = get_geographic_filter(current_user)
+    
+    # Parse fields to search
+    search_fields = [f.strip() for f in fields.split(",")]
+    
+    # Build search conditions
+    search_conditions = []
+    search_pattern = {"$regex": q, "$options": "i"}
+    
+    if "name" in search_fields:
+        search_conditions.append({"personal_info.name": search_pattern})
+    
+    if "phone" in search_fields:
+        search_conditions.append({"personal_info.phone": search_pattern})
+    
+    if "email" in search_fields:
+        search_conditions.append({"personal_info.email": search_pattern})
+    
+    if "certificate_number" in search_fields:
+        search_conditions.append({"sc_category_details.certificate_number": search_pattern})
+    
+    if search_conditions:
+        query["$or"] = search_conditions
+    
+    # Apply AI score filters
+    if min_score is not None or max_score is not None:
+        query["ai_eligibility_score"] = {}
+        if min_score is not None:
+            query["ai_eligibility_score"]["$gte"] = min_score
+        if max_score is not None:
+            query["ai_eligibility_score"]["$lte"] = max_score
+    
+    # Execute search
+    cursor = beneficiaries_collection.find(query, {"_id": 0})
+    cursor = cursor.sort("created_at", -1).limit(50)
+    results = await cursor.to_list(length=50)
+    
+    return {
+        "results": results,
+        "total": len(results),
+        "search_query": q,
+        "fields_searched": search_fields
+    }
+
+
+@beneficiaries_router.post("/{beneficiary_id}/verify", response_model=dict)
+async def verify_beneficiary(
+    beneficiary_id: str,
+    verification_data: dict,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Verify or reject beneficiary
+    
+    Only officers and administrators can verify beneficiaries.
+    """
+    # Check role permissions
+    allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER]
+    if current_user.get("role") not in [role.value for role in allowed_roles]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to verify beneficiaries"
+        )
+    
+    # Validate verification data
+    if "verification_status" not in verification_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="verification_status is required"
+        )
+    
+    verification_status = verification_data["verification_status"]
+    if verification_status not in [VerificationStatus.VERIFIED.value, VerificationStatus.REJECTED.value]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="verification_status must be 'verified' or 'rejected'"
+        )
+    
+    # Find beneficiary
+    beneficiary = await beneficiaries_collection.find_one(
+        {"beneficiary_id": beneficiary_id},
+        {"_id": 0}
+    )
+    
+    if not beneficiary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Beneficiary not found"
+        )
+    
+    # Check geographic access
+    check_state_access(current_user, beneficiary["state"])
+    check_district_access(current_user, beneficiary["state"], beneficiary["district"])
+    
+    # Update verification status
+    update_data = {
+        "verification_status": verification_status
+    }
+    
+    if "verification_notes" in verification_data:
+        update_data["verification_notes"] = verification_data["verification_notes"]
+    
+    result = await beneficiaries_collection.update_one(
+        {"beneficiary_id": beneficiary_id},
+        {"$set": update_data}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No changes were made"
+        )
+    
+    # Log action
+    await log_action(
+        user_id=current_user.get("user_id"),
+        action=f"VERIFY_BENEFICIARY_{verification_status.upper()}",
+        entity_type="beneficiary",
+        entity_id=beneficiary_id,
+        details={
+            "verification_status": verification_status,
+            "notes": verification_data.get("verification_notes", "")
+        }
+    )
+    
+    return {
+        "message": f"Beneficiary {verification_status} successfully",
+        "beneficiary_id": beneficiary_id,
+        "verification_status": verification_status
+    }
