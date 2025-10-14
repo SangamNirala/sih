@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, ZoomIn, ZoomOut, CheckCircle, Trash2 } from 'lucide-react';
 
-const DocumentPreviewModal = ({ document, isOpen, onClose, onDownload, onDelete, onVerify, canVerify }) => {
+const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownload, onDelete, onVerify, canVerify }) => {
   const [zoom, setZoom] = useState(100);
 
   // Reset zoom when modal opens
@@ -20,15 +20,15 @@ const DocumentPreviewModal = ({ document, isOpen, onClose, onDownload, onDelete,
     };
 
     if (isOpen) {
-      document.addEventListener('keydown', handleEsc);
+      window.document.addEventListener('keydown', handleEsc);
     }
 
     return () => {
-      document.removeEventListener('keydown', handleEsc);
+      window.document.removeEventListener('keydown', handleEsc);
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen || !document) return null;
+  if (!isOpen || !documentData) return null;
 
   // Format date
   const formatDate = (dateString) => {
