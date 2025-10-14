@@ -161,28 +161,63 @@ export const systemAPI = {
 };
 
 // =====================================================
-// BENEFICIARIES APIs (To be implemented in Phase 3)
+// BENEFICIARIES APIs
 // =====================================================
 
 export const beneficiariesAPI = {
-  // Placeholder for future implementation
+  /**
+   * Register new beneficiary
+   */
+  register: async (data) => {
+    const response = await api.post('/beneficiaries/register', data);
+    return response.data;
+  },
+  
+  /**
+   * List beneficiaries with filters and pagination
+   */
   list: async (params = {}) => {
     const response = await api.get('/beneficiaries', { params });
     return response.data;
   },
   
+  /**
+   * Get beneficiary by ID
+   */
   getById: async (id) => {
     const response = await api.get(`/beneficiaries/${id}`);
     return response.data;
   },
   
-  create: async (data) => {
-    const response = await api.post('/beneficiaries', data);
+  /**
+   * Update beneficiary information
+   */
+  update: async (id, data) => {
+    const response = await api.put(`/beneficiaries/${id}`, data);
     return response.data;
   },
   
-  update: async (id, data) => {
-    const response = await api.put(`/beneficiaries/${id}`, data);
+  /**
+   * Delete beneficiary (soft delete - sets status to inactive)
+   */
+  delete: async (id) => {
+    const response = await api.delete(`/beneficiaries/${id}`);
+    return response.data;
+  },
+  
+  /**
+   * Advanced search for beneficiaries
+   */
+  search: async (params) => {
+    const response = await api.get('/beneficiaries/search/advanced', { params });
+    return response.data;
+  },
+  
+  /**
+   * Verify or reject beneficiary
+   */
+  verify: async (id, data) => {
+    const response = await api.post(`/beneficiaries/${id}/verify`, data);
     return response.data;
   },
 };
