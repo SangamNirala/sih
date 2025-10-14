@@ -351,9 +351,15 @@ class Document(BaseModel):
     beneficiary_id: str
     document_type: DocumentType
     file_url: str
+    file_path: Optional[str] = None  # Local file path for AI processing
+    file_name: Optional[str] = None
+    file_size: Optional[int] = None
+    mime_type: Optional[str] = None
     ai_verification_status: AIVerificationStatus = AIVerificationStatus.PENDING
     ai_extracted_data: Optional[Dict[str, Any]] = None
     ai_confidence_score: Optional[float] = None
+    ai_issues: Optional[List[str]] = []
+    ai_verification_details: Optional[Dict[str, Any]] = None
     uploaded_by: str  # User ID
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     verified_by: Optional[str] = None  # User ID
