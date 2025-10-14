@@ -7,10 +7,11 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from typing import Dict, Any
 import logging
 
-from ai_service import assess_eligibility
+from ai_service import assess_eligibility, verify_document
 from auth_utils import get_current_user
-from database import beneficiaries_collection, audit_logs_collection
+from database import beneficiaries_collection, audit_logs_collection, documents_collection
 from models import UserRole
+import os
 
 # Configure logging
 logger = logging.getLogger(__name__)
