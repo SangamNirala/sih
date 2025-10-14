@@ -260,7 +260,7 @@ class BeneficiaryTestSuite:
 
         # Test Case 2: Login with state officer credentials
         state_login_data = {
-            "email": "maharashtra@pmajay.gov.in",
+            "email": f"maharashtra{timestamp}@pmajay.gov.in",
             "password": "State@123"
         }
         
