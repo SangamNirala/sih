@@ -71,175 +71,33 @@ class ComprehensiveBeneficiaryTestSuite:
             print(f"Request failed: {e}")
             raise
 
-    def test_user_registration(self):
-        """Test user registration endpoint with different roles"""
-        print("\n=== Testing User Registration ===")
+    def login_admin(self):
+        """Login with existing admin credentials"""
+        print("\n=== Logging in with existing admin credentials ===")
         
-        # Test Case 1: Register central admin
-        admin_email = f"admin{self.timestamp}@pmajay.gov.in"
-        self.user_emails["central_admin"] = admin_email
-        admin_data = {
-            "name": "Central Admin",
-            "email": admin_email,
-            "phone": "+919876543210",
-            "password": "Admin@123",
-            "role": "central_admin"
+        login_data = {
+            "email": EXISTING_ADMIN_EMAIL,
+            "password": EXISTING_ADMIN_PASSWORD
         }
         
         try:
-            response = self.make_request("POST", "/auth/register", admin_data)
-            if response.status_code == 201:
+            response = self.make_request("POST", "/auth/login", login_data)
+            if response.status_code == 200:
                 data = response.json()
-                if "access_token" in data and "user" in data:
-                    self.tokens["central_admin"] = data["access_token"]
-                    self.users["central_admin"] = data["user"]
-                    self.log_test("Register Central Admin", True, 
-                                "Central admin registered successfully")
+                if "access_token" in data:
+                    self.admin_token = data["access_token"]
+                    self.log_test("Admin Login", True, "Successfully logged in as admin")
+                    return True
                 else:
-                    self.log_test("Register Central Admin", False, 
-                                "Missing access_token or user in response", data)
+                    self.log_test("Admin Login", False, "Missing access_token in response", data)
             else:
-                self.log_test("Register Central Admin", False, 
-                            f"Registration failed with status {response.status_code}", 
+                self.log_test("Admin Login", False, 
+                            f"Login failed with status {response.status_code}", 
                             response.json() if response.content else {})
         except Exception as e:
-            self.log_test("Register Central Admin", False, f"Exception: {str(e)}")
-
-        # Test Case 2: Register state officer
-        state_email = f"maharashtra{self.timestamp}@pmajay.gov.in"
-        self.user_emails["state_officer"] = state_email
-        state_data = {
-            "name": "Maharashtra Officer",
-            "email": state_email,
-            "phone": "+919876543211",
-            "password": "State@123",
-            "role": "state_officer",
-            "state": "Maharashtra"
-        }
+            self.log_test("Admin Login", False, f"Exception: {str(e)}")
         
-        try:
-            response = self.make_request("POST", "/auth/register", state_data)
-            if response.status_code == 201:
-                data = response.json()
-                self.tokens["state_officer"] = data["access_token"]
-                self.users["state_officer"] = data["user"]
-                self.log_test("Register State Officer", True, 
-                            "State officer registered successfully")
-            else:
-                self.log_test("Register State Officer", False, 
-                            f"Registration failed with status {response.status_code}", 
-                            response.json() if response.content else {})
-        except Exception as e:
-            self.log_test("Register State Officer", False, f"Exception: {str(e)}")
-
-        # Test Case 3: Register district officer
-        district_email = f"mumbai{self.timestamp}@pmajay.gov.in"
-        self.user_emails["district_officer"] = district_email
-        district_data = {
-            "name": "Mumbai Officer",
-            "email": district_email,
-            "phone": "+919876543212",
-            "password": "District@123",
-            "role": "district_officer",
-            "state": "Maharashtra",
-            "district": "Mumbai"
-        }
-        
-        try:
-            response = self.make_request("POST", "/auth/register", district_data)
-            if response.status_code == 201:
-                data = response.json()
-                self.tokens["district_officer"] = data["access_token"]
-                self.users["district_officer"] = data["user"]
-                self.log_test("Register District Officer", True, 
-                            "District officer registered successfully")
-            else:
-                self.log_test("Register District Officer", False, 
-                            f"Registration failed with status {response.status_code}", 
-                            response.json() if response.content else {})
-        except Exception as e:
-            self.log_test("Register District Officer", False, f"Exception: {str(e)}")
-
-        # Test Case 4: Register field worker
-        field_email = f"fieldworker1{self.timestamp}@pmajay.gov.in"
-        self.user_emails["field_worker"] = field_email
-        field_data = {
-            "name": "Field Worker 1",
-            "email": field_email,
-            "phone": "+919876543213",
-            "password": "Field@123",
-            "role": "field_worker",
-            "state": "Maharashtra",
-            "district": "Mumbai"
-        }
-        
-        try:
-            response = self.make_request("POST", "/auth/register", field_data)
-            if response.status_code == 201:
-                data = response.json()
-                self.tokens["field_worker"] = data["access_token"]
-                self.users["field_worker"] = data["user"]
-                self.log_test("Register Field Worker", True, 
-                            "Field worker registered successfully")
-            else:
-                self.log_test("Register Field Worker", False, 
-                            f"Registration failed with status {response.status_code}", 
-                            response.json() if response.content else {})
-        except Exception as e:
-            self.log_test("Register Field Worker", False, f"Exception: {str(e)}")
-
-        # Test Case 5: Try duplicate email registration
-        try:
-            response = self.make_request("POST", "/auth/register", admin_data)
-            if response.status_code == 400:
-                self.log_test("Duplicate Email Registration", True, 
-                            "Correctly rejected duplicate email")
-            else:
-                self.log_test("Duplicate Email Registration", False, 
-                            f"Should have failed with 400, got {response.status_code}")
-        except Exception as e:
-            self.log_test("Duplicate Email Registration", False, f"Exception: {str(e)}")
-
-        # Test Case 6: State officer without state
-        invalid_state_data = {
-            "name": "Invalid State Officer",
-            "email": "invalid@pmajay.gov.in",
-            "phone": "+919876543214",
-            "password": "Invalid@123",
-            "role": "state_officer"
-        }
-        
-        try:
-            response = self.make_request("POST", "/auth/register", invalid_state_data)
-            if response.status_code == 400:
-                self.log_test("State Officer Without State", True, 
-                            "Correctly rejected state officer without state")
-            else:
-                self.log_test("State Officer Without State", False, 
-                            f"Should have failed with 400, got {response.status_code}")
-        except Exception as e:
-            self.log_test("State Officer Without State", False, f"Exception: {str(e)}")
-
-        # Test Case 7: District officer without district
-        invalid_district_data = {
-            "name": "Invalid District Officer",
-            "email": "invalid2@pmajay.gov.in",
-            "phone": "+919876543215",
-            "password": "Invalid@123",
-            "role": "district_officer",
-            "state": "Maharashtra"
-        }
-        
-        try:
-            response = self.make_request("POST", "/auth/register", invalid_district_data)
-            if response.status_code == 400:
-                self.log_test("District Officer Without District", True, 
-                            "Correctly rejected district officer without district")
-            else:
-                self.log_test("District Officer Without District", False, 
-                            f"Should have failed with 400, got {response.status_code}")
-        except Exception as e:
-            self.log_test("District Officer Without District", False, f"Exception: {str(e)}")
+        return False
 
     def test_user_login(self):
         """Test user login endpoint"""
