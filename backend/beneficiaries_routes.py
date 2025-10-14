@@ -4,7 +4,8 @@ API endpoints for managing beneficiaries in PM-AJAY GIA system
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import Optional, List
+from fastapi.encoders import jsonable_encoder
+from typing import Optional, List, Dict, Any
 from datetime import datetime, date
 import re
 from dateutil.relativedelta import relativedelta
@@ -33,6 +34,21 @@ beneficiaries_router = APIRouter(prefix="/beneficiaries", tags=["beneficiaries"]
 # =====================================================
 # HELPER FUNCTIONS
 # =====================================================
+
+def convert_dates_for_mongo(data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Convert date objects to datetime for MongoDB compatibility
+    MongoDB stores dates as BSON Date type which requires datetime objects
+    """
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if isinstance(value, date) and not isinstance(value, datetime):
+                # Convert date to datetime at midnight
+                data[key] = datetime.combine(value, datetime.min.time())
+            elif isinstance(value, dict):
+                data[key] = convert_dates_for_mongo(value)
+    return data
+
 
 def calculate_age(dob: date) -> int:
     """Calculate age from date of birth"""
