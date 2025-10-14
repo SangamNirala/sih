@@ -23,6 +23,8 @@ class BeneficiaryTestSuite:
         self.users = {}   # Store user data for different roles
         self.beneficiaries = {}  # Store created beneficiaries
         self.test_results = []
+        self.timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        self.user_emails = {}  # Store created user emails
         
     def log_test(self, test_name: str, success: bool, message: str, details: Optional[Dict] = None):
         """Log test results"""
