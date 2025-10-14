@@ -823,7 +823,7 @@ async def bulk_action_beneficiaries(
     beneficiary_ids: List[str],
     action: str,
     data: Optional[Dict[str, Any]] = None,
-    current_user: User = Depends(require_role([
+    current_user: dict = Depends(require_role([
         UserRole.CENTRAL_ADMIN,
         UserRole.STATE_OFFICER,
         UserRole.DISTRICT_OFFICER
