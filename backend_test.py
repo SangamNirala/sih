@@ -103,9 +103,11 @@ class BeneficiaryTestSuite:
             self.log_test("Register Central Admin", False, f"Exception: {str(e)}")
 
         # Test Case 2: Register state officer
+        state_email = f"maharashtra{self.timestamp}@pmajay.gov.in"
+        self.user_emails["state_officer"] = state_email
         state_data = {
             "name": "Maharashtra Officer",
-            "email": f"maharashtra{timestamp}@pmajay.gov.in",
+            "email": state_email,
             "phone": "+919876543211",
             "password": "State@123",
             "role": "state_officer",
