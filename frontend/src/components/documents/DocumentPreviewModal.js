@@ -211,7 +211,7 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
 
               {/* Download */}
               <button
-                onClick={() => onDownload(document)}
+                onClick={() => onDownload(documentData)}
                 className="w-full flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
               >
                 <Download className="h-4 w-4 mr-2" />
@@ -219,10 +219,10 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
               </button>
 
               {/* Verify */}
-              {canVerify && document.ai_verification_status === 'pending' && (
+              {canVerify && documentData.ai_verification_status === 'pending' && (
                 <button
                   onClick={() => {
-                    onVerify(document);
+                    onVerify(documentData);
                     onClose();
                   }}
                   className="w-full flex items-center justify-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
@@ -236,7 +236,7 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
               <button
                 onClick={() => {
                   if (window.confirm('Are you sure you want to delete this document?')) {
-                    onDelete(document);
+                    onDelete(documentData);
                     onClose();
                   }
                 }}
