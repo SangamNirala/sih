@@ -3,11 +3,11 @@
  * Multi-step form for registering new beneficiaries
  */
 
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, ChevronRight, ChevronLeft, Check } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import { AuthContext } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 import { beneficiariesAPI } from '../services/api';
 
 // Import step components
@@ -20,7 +20,7 @@ import ReviewStep from '../components/beneficiary/ReviewStep';
 
 const BeneficiaryRegister = () => {
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
