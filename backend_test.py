@@ -71,9 +71,10 @@ class BeneficiaryTestSuite:
         print("\n=== Testing User Registration ===")
         
         # Test Case 1: Register central admin
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         admin_data = {
             "name": "Central Admin",
-            "email": "admin@pmajay.gov.in",
+            "email": f"admin{timestamp}@pmajay.gov.in",
             "phone": "+919876543210",
             "password": "Admin@123",
             "role": "central_admin"
