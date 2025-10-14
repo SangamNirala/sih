@@ -33,6 +33,22 @@ from auth_utils import (
 beneficiaries_router = APIRouter(prefix="/beneficiaries", tags=["beneficiaries"])
 
 
+# Helper function to check access
+async def check_access(current_user: Dict, beneficiary: Dict) -> bool:
+    """Check if user has access to beneficiary based on geographic location"""
+    if current_user.get("role") == "central_admin":
+        return True
+    elif current_user.get("role") == "state_officer":
+        return beneficiary.get("state") == current_user.get("state")
+    elif current_user.get("role") in ["district_officer", "field_worker"]:
+        return (
+            beneficiary.get("state") == current_user.get("state") and
+            beneficiary.get("district") == current_user.get("district")
+        )
+    return False
+
+
+
 # =====================================================
 # HELPER FUNCTIONS
 # =====================================================
