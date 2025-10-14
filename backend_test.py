@@ -1304,11 +1304,11 @@ class BeneficiaryTestSuite:
 
 def main():
     """Main function to run tests"""
-    print("PM-AJAY GIA Authentication System Test Suite")
+    print("PM-AJAY GIA Backend System Test Suite")
     print("=" * 60)
     
     # Initialize test suite
-    test_suite = AuthTestSuite()
+    test_suite = BeneficiaryTestSuite()
     
     # Run all tests
     success = test_suite.run_all_tests()
