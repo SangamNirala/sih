@@ -682,7 +682,7 @@ async def export_beneficiaries(
     search: Optional[str] = None,
     min_score: Optional[float] = None,
     max_score: Optional[float] = None,
-    current_user: User = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Export beneficiaries to Excel or CSV file
