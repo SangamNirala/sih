@@ -192,11 +192,15 @@ async def get_role_hierarchy():
     }
 
 # Import auth routes
+print("Importing auth_routes...")
 from auth_routes import auth_router
+print(f"Auth router imported with {len(auth_router.routes)} routes")
 
 # Include routers in the main app
 app.include_router(api_router)
+print("Including auth_router in api_router...")
 api_router.include_router(auth_router)
+print("Auth router included successfully")
 
 app.add_middleware(
     CORSMiddleware,
