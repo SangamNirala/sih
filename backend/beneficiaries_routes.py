@@ -7,9 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.encoders import jsonable_encoder
 from typing import Optional, List, Dict, Any
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 import re
+import logging
 from dateutil.relativedelta import relativedelta
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 from models import (
     Beneficiary,
