@@ -4,6 +4,7 @@ API endpoints for managing beneficiaries in PM-AJAY GIA system
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.encoders import jsonable_encoder
 from typing import Optional, List, Dict, Any
 from datetime import datetime, date
