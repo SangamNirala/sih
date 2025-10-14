@@ -399,6 +399,21 @@ async def update_beneficiary(
                     detail="Family size must be at least 1"
                 )
     
+    # Convert date objects to datetime for MongoDB compatibility
+    if "personal_info" in update_data and "dob" in update_data["personal_info"]:
+        dob = update_data["personal_info"]["dob"]
+        if isinstance(dob, str):
+            dob = date.fromisoformat(dob)
+        if isinstance(dob, date):
+            update_data["personal_info"]["dob"] = datetime.combine(dob, datetime.min.time())
+    
+    if "sc_category_details" in update_data and "validity" in update_data["sc_category_details"]:
+        validity = update_data["sc_category_details"]["validity"]
+        if isinstance(validity, str):
+            validity = date.fromisoformat(validity)
+        if isinstance(validity, date):
+            update_data["sc_category_details"]["validity"] = datetime.combine(validity, datetime.min.time())
+    
     # Update beneficiary
     result = await beneficiaries_collection.update_one(
         {"beneficiary_id": beneficiary_id},
