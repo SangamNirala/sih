@@ -526,29 +526,65 @@ frontend:
         agent: "main"
         comment: "Beneficiaries list page created with search bar, filter button, 'Register New' action button, and placeholder content. Full functionality to be implemented in Phase 3."
 
-  - task: "Beneficiary Registration Page"
+  - task: "Beneficiary Registration Page - Multi-Step Form"
     implemented: true
     working: "NA"
     file: "/app/frontend/src/pages/BeneficiaryRegister.js"
     stuck_count: 0
-    priority: "medium"
+    priority: "high"
     needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Beneficiary registration page created with back navigation and placeholder content. Multi-step form to be implemented in Phase 3."
+        comment: "Complete multi-step registration form implemented with 5 steps: 1) Personal Info (name, DOB, gender, phone, email, address), 2) SC Category (certificate number, issuing authority, validity), 3) Eligibility (income, education, occupation, family size), 4) Document Upload (SC cert, income proof, identity proof, photo - drag & drop), 5) Review & Submit with terms checkbox. Includes step indicator, form validation, error handling, loading states, and API integration."
+  
+  - task: "Step Components for Registration Form"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/beneficiary/"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Created 6 step components: StepIndicator (progress bar with icons), PersonalInfoStep (name, father name, DOB, gender, phone, email, address), SCCategoryStep (certificate details), EligibilityStep (income, education, occupation, family size with dropdowns), DocumentUploadStep (drag-and-drop file upload with validation), ReviewStep (complete summary with edit buttons)."
 
-  - task: "Beneficiary Details Page"
+  - task: "Beneficiaries List Page"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Beneficiaries.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Complete list view with search bar (debounced 300ms), collapsible filters panel (state, district, status, verification_status), pagination (20 per page), responsive table with columns (photo/avatar, name, age/gender, phone, location, verification status, actions), action buttons (view, edit, verify), empty state, loading state with skeleton, and role-based action visibility."
+
+  - task: "Beneficiary Details Page with Tabs"
     implemented: true
     working: "NA"
     file: "/app/frontend/src/pages/BeneficiaryDetails.js"
     stuck_count: 0
-    priority: "medium"
+    priority: "high"
     needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Beneficiary details page created with URL parameter parsing, back navigation, and placeholder content. Full details view to be implemented in Phase 3."
+        comment: "Complete details page with 5 tabs: Personal Info (all personal details with icons), SC Category (certificate details), Eligibility (income, education, occupation, family size, AI score with progress bar), Documents (uploaded docs list), History (activity timeline). Includes header with name, ID, status badges, edit button, verify button (with modal for officers), and role-based permissions."
+  
+  - task: "API Service Layer - Beneficiaries"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/services/api.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated beneficiariesAPI with 7 methods: register (POST), list (GET with params), getById (GET), update (PUT), delete (DELETE), search (GET with advanced params), verify (POST). All methods use axios instance with automatic token injection."
 
   - task: "Projects List Page"
     implemented: true
