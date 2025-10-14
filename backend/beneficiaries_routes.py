@@ -959,7 +959,7 @@ async def get_beneficiaries_stats(
     district: Optional[str] = None,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
-    current_user: User = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Get statistics and aggregations for beneficiaries
