@@ -3,20 +3,20 @@
  * View complete beneficiary information with tabs
  */
 
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, User, FileText, Briefcase, Upload, History, 
   Edit, CheckCircle, XCircle, MapPin, Phone, Mail, Calendar 
 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
-import { AuthContext } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 import { beneficiariesAPI } from '../services/api';
 
 const BeneficiaryDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   const [beneficiary, setBeneficiary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('personal');
