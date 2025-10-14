@@ -121,10 +121,34 @@ const BeneficiaryDetails = () => {
     }
   };
 
+  const [reassessing, setReassessing] = useState(false);
+
+  const handleReassess = async () => {
+    try {
+      setReassessing(true);
+      const response = await aiAPI.reassess(id);
+      
+      // Update beneficiary with new assessment
+      setBeneficiary(prev => ({
+        ...prev,
+        ai_analysis: response.assessment,
+        ai_eligibility_score: response.assessment.score,
+      }));
+      
+      alert('AI reassessment completed successfully');
+    } catch (error) {
+      console.error('Reassess error:', error);
+      alert(error.response?.data?.detail || 'Failed to reassess beneficiary');
+    } finally {
+      setReassessing(false);
+    }
+  };
+
   const tabs = [
     { id: 'personal', label: 'Personal Info', icon: User },
     { id: 'sc_category', label: 'SC Category', icon: FileText },
     { id: 'eligibility', label: 'Eligibility', icon: Briefcase },
+    { id: 'ai_assessment', label: 'AI Assessment', icon: CheckCircle },
     { id: 'documents', label: 'Documents', icon: Upload },
     { id: 'history', label: 'History', icon: History },
   ];
