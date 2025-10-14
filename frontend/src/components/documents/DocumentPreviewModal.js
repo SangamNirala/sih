@@ -153,35 +153,35 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
             <div className="space-y-3">
               <div>
                 <label className="text-xs text-gray-500">File Name</label>
-                <p className="text-sm text-gray-900 break-all">{document.file_name}</p>
+                <p className="text-sm text-gray-900 break-all">{documentData.file_name}</p>
               </div>
 
               <div>
                 <label className="text-xs text-gray-500">File Size</label>
-                <p className="text-sm text-gray-900">{formatFileSize(document.file_size)}</p>
+                <p className="text-sm text-gray-900">{formatFileSize(documentData.file_size)}</p>
               </div>
 
               <div>
                 <label className="text-xs text-gray-500">Type</label>
-                <p className="text-sm text-gray-900">{document.mime_type}</p>
+                <p className="text-sm text-gray-900">{documentData.mime_type}</p>
               </div>
 
               <div>
                 <label className="text-xs text-gray-500">Uploaded</label>
-                <p className="text-sm text-gray-900">{formatDate(document.uploaded_at)}</p>
+                <p className="text-sm text-gray-900">{formatDate(documentData.uploaded_at)}</p>
               </div>
 
-              {document.verified_at && (
+              {documentData.verified_at && (
                 <div>
                   <label className="text-xs text-gray-500">Verified</label>
-                  <p className="text-sm text-gray-900">{formatDate(document.verified_at)}</p>
+                  <p className="text-sm text-gray-900">{formatDate(documentData.verified_at)}</p>
                 </div>
               )}
 
-              {document.ai_confidence_score && (
+              {documentData.ai_confidence_score && (
                 <div>
                   <label className="text-xs text-gray-500">AI Confidence</label>
-                  <p className="text-sm text-gray-900">{(document.ai_confidence_score * 100).toFixed(1)}%</p>
+                  <p className="text-sm text-gray-900">{(documentData.ai_confidence_score * 100).toFixed(1)}%</p>
                 </div>
               )}
             </div>
