@@ -480,11 +480,11 @@ async def verify_document(
     )
     
     # Log action
-    await log_audit(
+    await log_action(
         user_id=current_user["user_id"],
         action="document_verified",
-        resource_type="document",
-        resource_id=document_id,
+        entity_type="document",
+        entity_id=document_id,
         details={
             "verification_status": verification_status,
             "notes": verification_notes,
