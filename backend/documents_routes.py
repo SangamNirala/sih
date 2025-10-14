@@ -13,7 +13,7 @@ from auth_utils import (
     get_current_user,
     require_role,
     check_beneficiary_access,
-    log_audit
+    log_action
 )
 from database import documents_collection, beneficiaries_collection
 from models import (
