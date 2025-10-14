@@ -647,3 +647,401 @@ async def verify_beneficiary(
         "beneficiary_id": beneficiary_id,
         "verification_status": verification_status
     }
+
+
+
+# =====================================================
+# 8. EXPORT BENEFICIARIES (Excel/CSV)
+# =====================================================
+
+@beneficiaries_router.get("/export/file", response_class=FileResponse)
+async def export_beneficiaries(
+    format: str = "excel",  # "excel" or "csv"
+    state: Optional[str] = None,
+    district: Optional[str] = None,
+    status: Optional[str] = None,
+    verification_status: Optional[str] = None,
+    search: Optional[str] = None,
+    min_score: Optional[float] = None,
+    max_score: Optional[float] = None,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Export beneficiaries to Excel or CSV file
+    
+    - **format**: "excel" or "csv"
+    - Supports all existing filter parameters
+    """
+    import pandas as pd
+    from io import BytesIO
+    from datetime import datetime
+    
+    # Validate format
+    if format not in ["excel", "csv"]:
+        raise HTTPException(status_code=400, detail="Invalid format. Use 'excel' or 'csv'")
+    
+    try:
+        # Build query
+        query = {}
+        
+        # Apply geographic filter
+        if current_user.get("role") == "state_officer":
+            query["state"] = current_user.get("state")
+        elif current_user.get("role") in ["district_officer", "field_worker"]:
+            query["state"] = current_user.get("state")
+            query["district"] = current_user.get("district")
+        
+        # Apply filters
+        if state:
+            query["state"] = state
+        if district:
+            query["district"] = district
+        if status:
+            query["status"] = status
+        if verification_status:
+            query["verification_status"] = verification_status
+        if min_score is not None:
+            query["ai_eligibility_score"] = {"$gte": min_score}
+        if max_score is not None:
+            query.setdefault("ai_eligibility_score", {})["$lte"] = max_score
+        
+        # Search
+        if search:
+            query["$or"] = [
+                {"personal_info.name": {"$regex": search, "$options": "i"}},
+                {"personal_info.phone": {"$regex": search, "$options": "i"}},
+                {"personal_info.email": {"$regex": search, "$options": "i"}},
+                {"sc_category_details.certificate_number": {"$regex": search, "$options": "i"}}
+            ]
+        
+        # Fetch beneficiaries (limit to 10000 for export)
+        cursor = beneficiaries_collection.find(query).limit(10000)
+        beneficiaries = await cursor.to_list(length=None)
+        
+        # Prepare data for export
+        export_data = []
+        for b in beneficiaries:
+            export_data.append({
+                "Beneficiary ID": b.get("beneficiary_id", ""),
+                "Name": b.get("personal_info", {}).get("name", ""),
+                "Father Name": b.get("personal_info", {}).get("father_name", ""),
+                "Date of Birth": str(b.get("personal_info", {}).get("date_of_birth", "")),
+                "Age": b.get("personal_info", {}).get("age", ""),
+                "Gender": b.get("personal_info", {}).get("gender", ""),
+                "Phone": b.get("personal_info", {}).get("phone", ""),
+                "Email": b.get("personal_info", {}).get("email", ""),
+                "Address": b.get("personal_info", {}).get("address", ""),
+                "State": b.get("state", ""),
+                "District": b.get("district", ""),
+                "SC Certificate Number": b.get("sc_category_details", {}).get("certificate_number", ""),
+                "Issuing Authority": b.get("sc_category_details", {}).get("issuing_authority", ""),
+                "Certificate Valid Until": str(b.get("sc_category_details", {}).get("validity", "")),
+                "Annual Income": b.get("eligibility_info", {}).get("annual_income", ""),
+                "Education": b.get("eligibility_info", {}).get("education_level", ""),
+                "Occupation": b.get("eligibility_info", {}).get("current_occupation", ""),
+                "Family Size": b.get("eligibility_info", {}).get("family_size", ""),
+                "AI Eligibility Score": b.get("ai_eligibility_score", ""),
+                "Verification Status": b.get("verification_status", ""),
+                "Status": b.get("status", ""),
+                "Registered Date": str(b.get("created_at", "")),
+            })
+        
+        # Create DataFrame
+        df = pd.DataFrame(export_data)
+        
+        # Generate file
+        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        
+        if format == "excel":
+            # Create Excel file
+            output = BytesIO()
+            with pd.ExcelWriter(output, engine='openpyxl') as writer:
+                df.to_excel(writer, index=False, sheet_name='Beneficiaries')
+            output.seek(0)
+            
+            filename = f"beneficiaries_export_{timestamp}.xlsx"
+            media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        else:
+            # Create CSV file
+            output = BytesIO()
+            df.to_csv(output, index=False)
+            output.seek(0)
+            
+            filename = f"beneficiaries_export_{timestamp}.csv"
+            media_type = "text/csv"
+        
+        # Log action
+        await log_action(
+            user_id=current_user.get("user_id"),
+            action="EXPORT_BENEFICIARIES",
+            entity_type="beneficiary",
+            entity_id=None,
+            details={
+                "format": format,
+                "count": len(export_data),
+                "filters": query
+            }
+        )
+        
+        # Return file
+        return StreamingResponse(
+            output,
+            media_type=media_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            }
+        )
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error exporting beneficiaries: {str(e)}")
+
+
+# =====================================================
+# 9. BULK ACTIONS
+# =====================================================
+
+@beneficiaries_router.post("/bulk-action", response_model=dict)
+async def bulk_action_beneficiaries(
+    beneficiary_ids: List[str],
+    action: str,
+    data: Optional[Dict[str, Any]] = None,
+    current_user: User = Depends(require_role([
+        UserRole.CENTRAL_ADMIN,
+        UserRole.STATE_OFFICER,
+        UserRole.DISTRICT_OFFICER
+    ]))
+):
+    """
+    Perform bulk operations on beneficiaries
+    
+    - **beneficiary_ids**: List of beneficiary IDs (max 100)
+    - **action**: "verify", "reject", "delete", "update_status"
+    - **data**: Action-specific data (status, verification_status, notes)
+    """
+    # Validate
+    if len(beneficiary_ids) > 100:
+        raise HTTPException(status_code=400, detail="Maximum 100 beneficiaries per bulk action")
+    
+    if action not in ["verify", "reject", "delete", "update_status"]:
+        raise HTTPException(status_code=400, detail="Invalid action")
+    
+    success_count = 0
+    failed_count = 0
+    failures = []
+    
+    for beneficiary_id in beneficiary_ids:
+        try:
+            # Check if beneficiary exists
+            beneficiary = await beneficiaries_collection.find_one({"beneficiary_id": beneficiary_id})
+            if not beneficiary:
+                failures.append({
+                    "beneficiary_id": beneficiary_id,
+                    "error": "Beneficiary not found"
+                })
+                failed_count += 1
+                continue
+            
+            # Check access
+            has_access = await check_access(current_user, beneficiary)
+            if not has_access:
+                failures.append({
+                    "beneficiary_id": beneficiary_id,
+                    "error": "Access denied"
+                })
+                failed_count += 1
+                continue
+            
+            # Perform action
+            if action == "verify":
+                await beneficiaries_collection.update_one(
+                    {"beneficiary_id": beneficiary_id},
+                    {
+                        "$set": {
+                            "verification_status": "verified",
+                            "updated_at": datetime.utcnow()
+                        }
+                    }
+                )
+            elif action == "reject":
+                await beneficiaries_collection.update_one(
+                    {"beneficiary_id": beneficiary_id},
+                    {
+                        "$set": {
+                            "verification_status": "rejected",
+                            "updated_at": datetime.utcnow()
+                        }
+                    }
+                )
+            elif action == "delete":
+                await beneficiaries_collection.update_one(
+                    {"beneficiary_id": beneficiary_id},
+                    {
+                        "$set": {
+                            "status": "inactive",
+                            "updated_at": datetime.utcnow()
+                        }
+                    }
+                )
+            elif action == "update_status":
+                if not data or "status" not in data:
+                    failures.append({
+                        "beneficiary_id": beneficiary_id,
+                        "error": "Status not provided"
+                    })
+                    failed_count += 1
+                    continue
+                
+                await beneficiaries_collection.update_one(
+                    {"beneficiary_id": beneficiary_id},
+                    {
+                        "$set": {
+                            "status": data["status"],
+                            "updated_at": datetime.utcnow()
+                        }
+                    }
+                )
+            
+            success_count += 1
+            
+        except Exception as e:
+            failures.append({
+                "beneficiary_id": beneficiary_id,
+                "error": str(e)
+            })
+            failed_count += 1
+    
+    # Log action
+    await log_action(
+        user_id=current_user.get("user_id"),
+        action=f"BULK_{action.upper()}",
+        entity_type="beneficiary",
+        entity_id=None,
+        details={
+            "action": action,
+            "total_count": len(beneficiary_ids),
+            "success_count": success_count,
+            "failed_count": failed_count
+        }
+    )
+    
+    return {
+        "success_count": success_count,
+        "failed_count": failed_count,
+        "failures": failures
+    }
+
+
+# =====================================================
+# 10. STATISTICS
+# =====================================================
+
+@beneficiaries_router.get("/stats/summary", response_model=dict)
+async def get_beneficiaries_stats(
+    state: Optional[str] = None,
+    district: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get statistics and aggregations for beneficiaries
+    
+    - **state**: Filter by state
+    - **district**: Filter by district
+    - **date_from**: Start date for registration (YYYY-MM-DD)
+    - **date_to**: End date for registration (YYYY-MM-DD)
+    """
+    from datetime import datetime
+    
+    try:
+        # Build query
+        query = {}
+        
+        # Apply geographic filter
+        if current_user.get("role") == "state_officer":
+            query["state"] = current_user.get("state")
+        elif current_user.get("role") in ["district_officer", "field_worker"]:
+            query["state"] = current_user.get("state")
+            query["district"] = current_user.get("district")
+        
+        # Apply filters
+        if state:
+            query["state"] = state
+        if district:
+            query["district"] = district
+        
+        # Date range
+        if date_from or date_to:
+            date_query = {}
+            if date_from:
+                date_query["$gte"] = datetime.fromisoformat(date_from)
+            if date_to:
+                date_query["$lte"] = datetime.fromisoformat(date_to)
+            query["created_at"] = date_query
+        
+        # Get total count
+        total_count = await beneficiaries_collection.count_documents(query)
+        
+        # Get all beneficiaries for aggregation
+        cursor = beneficiaries_collection.find(query)
+        beneficiaries = await cursor.to_list(length=None)
+        
+        # Aggregate stats
+        by_status = {}
+        by_verification = {}
+        by_gender = {}
+        by_state = {}
+        age_distribution = {"18-25": 0, "26-35": 0, "36-45": 0, "46-60": 0, "60+": 0}
+        total_score = 0
+        score_count = 0
+        
+        for b in beneficiaries:
+            # By status
+            status = b.get("status", "active")
+            by_status[status] = by_status.get(status, 0) + 1
+            
+            # By verification
+            verification = b.get("verification_status", "pending")
+            by_verification[verification] = by_verification.get(verification, 0) + 1
+            
+            # By gender
+            gender = b.get("personal_info", {}).get("gender", "other")
+            by_gender[gender] = by_gender.get(gender, 0) + 1
+            
+            # By state
+            state_name = b.get("state", "Unknown")
+            by_state[state_name] = by_state.get(state_name, 0) + 1
+            
+            # Age distribution
+            age = b.get("personal_info", {}).get("age", 0)
+            if 18 <= age <= 25:
+                age_distribution["18-25"] += 1
+            elif 26 <= age <= 35:
+                age_distribution["26-35"] += 1
+            elif 36 <= age <= 45:
+                age_distribution["36-45"] += 1
+            elif 46 <= age <= 60:
+                age_distribution["46-60"] += 1
+            elif age > 60:
+                age_distribution["60+"] += 1
+            
+            # Eligibility score
+            if b.get("ai_eligibility_score") is not None:
+                total_score += b.get("ai_eligibility_score", 0)
+                score_count += 1
+        
+        avg_score = round(total_score / score_count, 2) if score_count > 0 else 0
+        
+        return {
+            "total_count": total_count,
+            "by_status": by_status,
+            "by_verification": by_verification,
+            "by_gender": by_gender,
+            "by_state": by_state,
+            "avg_eligibility_score": avg_score,
+            "age_distribution": age_distribution
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching statistics: {str(e)}")
+
