@@ -75,10 +75,10 @@ const DocumentPreviewModal = ({ document: documentData, isOpen, onClose, onDownl
     return badges[status] || badges.pending;
   };
 
-  const statusBadge = getStatusBadge(document.ai_verification_status);
-  const previewUrl = `/api/documents/${document.document_id}/preview`;
-  const isImage = document.mime_type?.includes('image');
-  const isPDF = document.mime_type?.includes('pdf');
+  const statusBadge = getStatusBadge(documentData.ai_verification_status);
+  const previewUrl = `/api/documents/${documentData.document_id}/preview`;
+  const isImage = documentData.mime_type?.includes('image');
+  const isPDF = documentData.mime_type?.includes('pdf');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
