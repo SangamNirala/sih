@@ -147,11 +147,11 @@ async def upload_document(
         )
         
         # Log action
-        await log_audit(
+        await log_action(
             user_id=current_user["user_id"],
             action="document_uploaded",
-            resource_type="document",
-            resource_id=document["document_id"],
+            entity_type="document",
+            entity_id=document["document_id"],
             details={
                 "beneficiary_id": beneficiary_id,
                 "document_type": document_type,
