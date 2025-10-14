@@ -271,18 +271,102 @@ export const applicationsAPI = {
 // =====================================================
 
 export const documentsAPI = {
-  // Placeholder for future implementation
-  upload: async (formData) => {
+  /**
+   * Upload document
+   */
+  upload: async (formData, onUploadProgress) => {
     const response = await api.post('/documents/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      onUploadProgress: onUploadProgress || ((progressEvent) => {
+        const percentCompleted = Math.round(
+          (progressEvent.loaded * 100) / progressEvent.total
+        );
+        console.log('Upload progress:', percentCompleted + '%');
+      }),
+    });
+    return response.data;
+  },
+
+  /**
+   * Get document metadata
+   */
+  getById: async (id) => {
+    const response = await api.get(`/documents/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Download document
+   */
+  download: async (id) => {
+    const response = await api.get(`/documents/${id}/download`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  /**
+   * Get preview URL for document
+   */
+  getPreviewUrl: (id) => {
+    const token = localStorage.getItem('access_token');
+    return `${BACKEND_URL}/api/documents/${id}/preview${token ? `?token=${token}` : ''}`;
+  },
+
+  /**
+   * Delete document
+   */
+  delete: async (id) => {
+    const response = await api.delete(`/documents/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Get documents for beneficiary
+   */
+  getByBeneficiary: async (beneficiaryId, params = {}) => {
+    const response = await api.get(`/documents/beneficiary/${beneficiaryId}/list`, {
+      params,
+    });
+    return response.data;
+  },
+
+  /**
+   * Verify document
+   */
+  verify: async (id, data) => {
+    const formData = new FormData();
+    formData.append('verification_status', data.verification_status);
+    if (data.verification_notes) {
+      formData.append('verification_notes', data.verification_notes);
+    }
+    if (data.extracted_data) {
+      formData.append('extracted_data', JSON.stringify(data.extracted_data));
+    }
+
+    const response = await api.post(`/documents/${id}/verify`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
     return response.data;
   },
-  
-  getById: async (id) => {
-    const response = await api.get(`/documents/${id}`);
+
+  /**
+   * Get document types
+   */
+  getTypes: async () => {
+    const response = await api.get('/documents/types/list');
+    return response.data;
+  },
+
+  /**
+   * List all documents with filters
+   */
+  list: async (params = {}) => {
+    const response = await api.get('/documents', { params });
     return response.data;
   },
 };
