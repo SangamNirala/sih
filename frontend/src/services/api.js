@@ -398,4 +398,34 @@ export const documentsAPI = {
   },
 };
 
+// =====================================================
+// AI APIs
+// =====================================================
+
+export const aiAPI = {
+  /**
+   * Assess beneficiary eligibility
+   */
+  assessEligibility: async (data) => {
+    const response = await api.post('/ai/assess-eligibility', data);
+    return response.data;
+  },
+
+  /**
+   * Reassess existing beneficiary
+   */
+  reassess: async (beneficiaryId) => {
+    const response = await api.post(`/ai/reassess/${beneficiaryId}`);
+    return response.data;
+  },
+
+  /**
+   * Check AI service health
+   */
+  healthCheck: async () => {
+    const response = await api.get('/ai/health');
+    return response.data;
+  },
+};
+
 export default api;
