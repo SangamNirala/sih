@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Backend Authentication System Test Suite
-Tests all authentication endpoints for PM-AJAY GIA Beneficiary Management System
+Backend Test Suite for PM-AJAY GIA Beneficiary Management System
+Tests authentication and beneficiary management endpoints
 """
 
 import requests
 import json
 import os
 import sys
-from datetime import datetime
-from typing import Dict, Optional
+from datetime import datetime, date
+from typing import Dict, Optional, List
 
 # Configuration
 BACKEND_URL = "https://gia-beneficiary-1.preview.emergentagent.com/api"
