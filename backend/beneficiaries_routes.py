@@ -189,11 +189,48 @@ async def register_beneficiary(
         status=BeneficiaryStatus.ACTIVE
     )
     
-    # Insert into database
+    # Convert to dict for database
     beneficiary_dict = jsonable_encoder(beneficiary)
     # Convert date objects to datetime for MongoDB compatibility
     beneficiary_dict = convert_dates_for_mongo(beneficiary_dict)
     
+    # Perform AI eligibility assessment
+    try:
+        logger.info(f"Running AI assessment for new beneficiary {beneficiary.beneficiary_id}")
+        from ai_service import assess_eligibility
+        assessment_result = await assess_eligibility(beneficiary_dict)
+        
+        # Update beneficiary with AI assessment
+        beneficiary_dict["ai_eligibility_score"] = assessment_result["score"]
+        beneficiary_dict["ai_analysis"] = {
+            "eligible": assessment_result["eligible"],
+            "score": assessment_result["score"],
+            "priority_level": assessment_result.get("priority_level", "N/A"),
+            "reasoning": assessment_result["reasoning"],
+            "criteria_check": assessment_result.get("criteria_check", {}),
+            "flags": assessment_result.get("flags", []),
+            "recommendations": assessment_result.get("recommendations", []),
+            "assessed_at": assessment_result["assessed_at"],
+            "model_used": assessment_result.get("model_used", "gemini-1.5")
+        }
+        
+        logger.info(f"AI Assessment: Score={assessment_result['score']}, Eligible={assessment_result['eligible']}")
+        
+    except Exception as e:
+        logger.error(f"AI assessment failed for new beneficiary: {str(e)}")
+        # Don't fail registration if AI assessment fails
+        # Set default values
+        beneficiary_dict["ai_eligibility_score"] = 0.0
+        beneficiary_dict["ai_analysis"] = {
+            "eligible": False,
+            "score": 0.0,
+            "reasoning": f"AI assessment failed: {str(e)}",
+            "flags": ["AI assessment error"],
+            "recommendations": ["Retry assessment manually"],
+            "assessed_at": datetime.now(timezone.utc).isoformat()
+        }
+    
+    # Insert into database
     await beneficiaries_collection.insert_one(beneficiary_dict)
     
     # Log action
@@ -205,14 +242,16 @@ async def register_beneficiary(
         details={
             "name": beneficiary.personal_info.name,
             "state": beneficiary.state,
-            "district": beneficiary.district
+            "district": beneficiary.district,
+            "ai_score": beneficiary_dict.get("ai_eligibility_score", 0)
         }
     )
     
     return {
         "message": "Beneficiary registered successfully",
         "beneficiary_id": beneficiary.beneficiary_id,
-        "beneficiary": BeneficiaryResponse(**beneficiary_dict).dict()
+        "beneficiary": BeneficiaryResponse(**beneficiary_dict).dict(),
+        "ai_analysis": beneficiary_dict.get("ai_analysis")
     }
 
 
