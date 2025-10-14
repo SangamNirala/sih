@@ -234,8 +234,9 @@ class BeneficiaryTestSuite:
         print("\n=== Testing User Login ===")
         
         # Test Case 1: Login with central admin credentials
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         login_data = {
-            "email": "admin@pmajay.gov.in",
+            "email": f"admin{timestamp}@pmajay.gov.in",
             "password": "Admin@123"
         }
         
