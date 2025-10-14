@@ -1242,13 +1242,14 @@ class BeneficiaryTestSuite:
             self.log_test("Logout Valid Token", False, "No valid token available")
 
     def run_all_tests(self):
-        """Run all authentication tests"""
-        print(f"Starting Authentication System Tests")
+        """Run all authentication and beneficiary tests"""
+        print(f"Starting PM-AJAY GIA Backend System Tests")
         print(f"Backend URL: {self.base_url}")
         print("=" * 60)
         
         try:
-            # Run tests in sequence
+            # Run authentication tests first
+            print("\n🔐 AUTHENTICATION TESTS")
             self.test_user_registration()
             self.test_user_login()
             self.test_get_current_user_profile()
@@ -1256,6 +1257,18 @@ class BeneficiaryTestSuite:
             self.test_change_password()
             self.test_list_users_admin()
             self.test_get_user_by_id_admin()
+            
+            # Run beneficiary management tests
+            print("\n👥 BENEFICIARY MANAGEMENT TESTS")
+            self.test_beneficiary_registration()
+            self.test_list_beneficiaries()
+            self.test_get_beneficiary_by_id()
+            self.test_update_beneficiary()
+            self.test_verify_beneficiary()
+            self.test_advanced_search()
+            self.test_delete_beneficiary()
+            
+            # Logout at the end
             self.test_logout()
             
             # Print summary
