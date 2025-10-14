@@ -22,6 +22,7 @@ from models import (
 from database import beneficiaries_collection
 from auth_utils import (
     get_current_user,
+    require_role,
     get_geographic_filter,
     check_state_access,
     check_district_access,
