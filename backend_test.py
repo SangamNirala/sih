@@ -440,7 +440,7 @@ class BeneficiaryTestSuite:
                     
                     # Test Case 3: Login with new password (should succeed)
                     new_login_data = {
-                        "email": "admin@pmajay.gov.in",
+                        "email": f"admin{timestamp}@pmajay.gov.in",
                         "password": "NewAdmin@456"
                     }
                     
