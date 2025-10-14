@@ -15,12 +15,13 @@ from typing import Dict, Optional, List
 BACKEND_URL = "https://gia-beneficiary-1.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
-class AuthTestSuite:
+class BeneficiaryTestSuite:
     def __init__(self):
         self.base_url = BACKEND_URL
         self.headers = HEADERS.copy()
         self.tokens = {}  # Store tokens for different users
         self.users = {}   # Store user data for different roles
+        self.beneficiaries = {}  # Store created beneficiaries
         self.test_results = []
         
     def log_test(self, test_name: str, success: bool, message: str, details: Optional[Dict] = None):
