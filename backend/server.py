@@ -203,6 +203,9 @@ from documents_routes import documents_router
 # Import AI routes
 from ai_routes import ai_router
 
+# Import projects routes
+from projects_routes import projects_router
+
 # Include auth router in api_router FIRST
 api_router.include_router(auth_router)
 
@@ -214,6 +217,9 @@ api_router.include_router(documents_router)
 
 # Include AI router
 api_router.include_router(ai_router)
+
+# Include projects router
+api_router.include_router(projects_router)
 
 # Then include api_router in the main app
 app.include_router(api_router)
