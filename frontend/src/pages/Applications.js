@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus, Eye, CheckCircle,
-  Clock, User, Briefcase, MapPin
+  Clock, User, Briefcase, MapPin, AlertTriangle
 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { useAuth } from '../contexts/AuthContext';
@@ -20,6 +20,228 @@ const Applications = () => {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('kanban');
   const [stats, setStats] = useState({});
+  const [showDemoData, setShowDemoData] = useState(false);
+
+  // Demo data for showcase
+  const demoApplications = [
+    {
+      application_id: 'APP-DEMO-001',
+      beneficiary_id: 'BEN-2024-001',
+      beneficiary_name: 'Ramesh Kumar',
+      beneficiary_phone: '+91-9876543210',
+      beneficiary_state: 'Maharashtra',
+      beneficiary_district: 'Mumbai',
+      project_id: 'PROJ-2024-001',
+      project_name: 'Digital Skills Training Program',
+      project_category: 'Skill Development',
+      workflow_status: 'submitted',
+      submitted_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+      last_updated: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      application_id: 'APP-DEMO-002',
+      beneficiary_id: 'BEN-2024-002',
+      beneficiary_name: 'Priya Singh',
+      beneficiary_phone: '+91-9876543211',
+      beneficiary_state: 'Maharashtra',
+      beneficiary_district: 'Pune',
+      project_id: 'PROJ-2024-002',
+      project_name: 'Women Entrepreneurship Fund',
+      project_category: 'Income Generation',
+      workflow_status: 'ai_eligible',
+      submitted_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // 1 day ago
+      last_updated: new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 87,
+        reasoning: 'Strong educational background, excellent income potential, clear project alignment'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-003',
+      beneficiary_id: 'BEN-2024-003',
+      beneficiary_name: 'Suresh Patel',
+      beneficiary_phone: '+91-9876543212',
+      beneficiary_state: 'Gujarat',
+      beneficiary_district: 'Ahmedabad',
+      project_id: 'PROJ-2024-003',
+      project_name: 'Rural Artisan Support Scheme',
+      project_category: 'Income Generation',
+      workflow_status: 'ai_eligible',
+      submitted_at: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString(), // 1.5 days ago
+      last_updated: new Date(Date.now() - 35 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 92,
+        reasoning: 'Excellent artisan skills, strong community support, proven track record'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-004',
+      beneficiary_id: 'BEN-2024-004',
+      beneficiary_name: 'Anjali Verma',
+      beneficiary_phone: '+91-9876543213',
+      beneficiary_state: 'Rajasthan',
+      beneficiary_district: 'Jaipur',
+      project_id: 'PROJ-2024-004',
+      project_name: 'Handicraft Business Development',
+      project_category: 'Income Generation',
+      workflow_status: 'field_verification',
+      submitted_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), // 3 days ago
+      last_updated: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 85,
+        reasoning: 'Good business plan, adequate skills, reasonable income projections'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-005',
+      beneficiary_id: 'BEN-2024-005',
+      beneficiary_name: 'Vikram Rathore',
+      beneficiary_phone: '+91-9876543214',
+      beneficiary_state: 'Madhya Pradesh',
+      beneficiary_district: 'Bhopal',
+      project_id: 'PROJ-2024-005',
+      project_name: 'IT Skills Training',
+      project_category: 'Skill Development',
+      workflow_status: 'field_verification',
+      submitted_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(), // 4 days ago
+      last_updated: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 78,
+        reasoning: 'Basic computer knowledge, eager to learn, supportive family environment'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-006',
+      beneficiary_id: 'BEN-2024-006',
+      beneficiary_name: 'Kavita Deshmukh',
+      beneficiary_phone: '+91-9876543215',
+      beneficiary_state: 'Maharashtra',
+      beneficiary_district: 'Nagpur',
+      project_id: 'PROJ-2024-006',
+      project_name: 'Community Health Worker Program',
+      project_category: 'Infrastructure',
+      workflow_status: 'district_review',
+      submitted_at: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString(), // 6 days ago
+      last_updated: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 88,
+        reasoning: 'Healthcare background, strong community ties, excellent references'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-007',
+      beneficiary_id: 'BEN-2024-007',
+      beneficiary_name: 'Rahul Mishra',
+      beneficiary_phone: '+91-9876543216',
+      beneficiary_state: 'Uttar Pradesh',
+      beneficiary_district: 'Lucknow',
+      project_id: 'PROJ-2024-007',
+      project_name: 'Dairy Farming Initiative',
+      project_category: 'Income Generation',
+      workflow_status: 'district_review',
+      submitted_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days ago
+      last_updated: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 90,
+        reasoning: 'Agricultural land available, dairy expertise, good market access'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-008',
+      beneficiary_id: 'BEN-2024-008',
+      beneficiary_name: 'Deepika Rao',
+      beneficiary_phone: '+91-9876543217',
+      beneficiary_state: 'Karnataka',
+      beneficiary_district: 'Bangalore',
+      project_id: 'PROJ-2024-008',
+      project_name: 'Tech Startup Incubation',
+      project_category: 'Skill Development',
+      workflow_status: 'state_approval',
+      submitted_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(), // 10 days ago
+      last_updated: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 95,
+        reasoning: 'Strong technical skills, innovative business idea, market potential'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-009',
+      beneficiary_id: 'BEN-2024-009',
+      beneficiary_name: 'Arjun Nair',
+      beneficiary_phone: '+91-9876543218',
+      beneficiary_state: 'Kerala',
+      beneficiary_district: 'Kochi',
+      project_id: 'PROJ-2024-009',
+      project_name: 'Organic Farming Cooperative',
+      project_category: 'Income Generation',
+      workflow_status: 'state_approval',
+      submitted_at: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(), // 12 days ago
+      last_updated: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 89,
+        reasoning: 'Organic farming certification, cooperative experience, strong supply chain'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-010',
+      beneficiary_id: 'BEN-2024-010',
+      beneficiary_name: 'Meena Kumari',
+      beneficiary_phone: '+91-9876543219',
+      beneficiary_state: 'Bihar',
+      beneficiary_district: 'Patna',
+      project_id: 'PROJ-2024-010',
+      project_name: 'Women Self-Help Group',
+      project_category: 'Income Generation',
+      workflow_status: 'approved',
+      submitted_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(), // 15 days ago
+      last_updated: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 91,
+        reasoning: 'Leadership experience, group formation skills, financial literacy'
+      }
+    },
+    {
+      application_id: 'APP-DEMO-011',
+      beneficiary_id: 'BEN-2024-011',
+      beneficiary_name: 'Sanjay Gupta',
+      beneficiary_phone: '+91-9876543220',
+      beneficiary_state: 'Delhi',
+      beneficiary_district: 'New Delhi',
+      project_id: 'PROJ-2024-011',
+      project_name: 'Mobile Repair Training',
+      project_category: 'Skill Development',
+      workflow_status: 'approved',
+      submitted_at: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(), // 20 days ago
+      last_updated: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: true,
+        score: 84,
+        reasoning: 'Technical aptitude, market demand, scalable business model'
+      }
+    }
+  ];
+
+  const demoStats = {
+    total: 11,
+    by_status: {
+      submitted: 1,
+      ai_eligible: 2,
+      field_verification: 2,
+      district_review: 2,
+      state_approval: 2,
+      approved: 2,
+      rejected: 0
+    }
+  };
 
   // Workflow columns for Kanban board
   const workflowColumns = [
