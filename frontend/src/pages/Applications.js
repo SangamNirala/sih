@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus, Eye, CheckCircle,
-  Clock, User, Briefcase, MapPin, AlertTriangle
+  Clock, User, Briefcase, MapPin, AlertTriangle, XCircle
 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { useAuth } from '../contexts/AuthContext';
