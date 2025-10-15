@@ -9,7 +9,132 @@ const FraudAlerts = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filterLevel, setFilterLevel] = useState('');
+  const [showDemoData, setShowDemoData] = useState(false);
   const navigate = useNavigate();
+
+  // Demo data for showcase
+  const demoAlerts = [
+    {
+      beneficiary_id: 'demo-001',
+      name: 'Ramesh Kumar Sharma',
+      district: 'Mumbai',
+      state: 'Maharashtra',
+      risk_score: 95,
+      alert_level: 'CRITICAL',
+      flags_count: 5,
+      last_checked: new Date().toISOString(),
+      verification_status: 'pending_verification',
+      demo_reason: 'Duplicate SC Certificate + Same Phone (3 registrations) + Income ₹299,999'
+    },
+    {
+      beneficiary_id: 'demo-002',
+      name: 'Priya Singh',
+      district: 'Pune',
+      state: 'Maharashtra',
+      risk_score: 88,
+      alert_level: 'CRITICAL',
+      flags_count: 4,
+      last_checked: new Date().toISOString(),
+      verification_status: 'pending_verification',
+      demo_reason: 'Duplicate SC Certificate + Similar Name (92% match with "Priyaa Singh")'
+    },
+    {
+      beneficiary_id: 'demo-003',
+      name: 'Suresh Patel',
+      district: 'Ahmedabad',
+      state: 'Gujarat',
+      risk_score: 75,
+      alert_level: 'HIGH',
+      flags_count: 3,
+      last_checked: new Date().toISOString(),
+      verification_status: 'pending_verification',
+      demo_reason: 'Same Phone (4 beneficiaries) + Document Fraud Indicators'
+    },
+    {
+      beneficiary_id: 'demo-004',
+      name: 'Anjali Verma',
+      district: 'Jaipur',
+      state: 'Rajasthan',
+      risk_score: 68,
+      alert_level: 'HIGH',
+      flags_count: 3,
+      last_checked: new Date().toISOString(),
+      verification_status: 'pending_verification',
+      demo_reason: 'Same Email (3 registrations) + Suspicious Income Pattern'
+    },
+    {
+      beneficiary_id: 'demo-005',
+      name: 'Vikram Singh Rathore',
+      district: 'Bhopal',
+      state: 'Madhya Pradesh',
+      risk_score: 62,
+      alert_level: 'HIGH',
+      flags_count: 2,
+      last_checked: new Date().toISOString(),
+      verification_status: 'verified',
+      demo_reason: 'Duplicate Phone Number + Same Address (6 beneficiaries)'
+    },
+    {
+      beneficiary_id: 'demo-006',
+      name: 'Kavita Deshmukh',
+      district: 'Nagpur',
+      state: 'Maharashtra',
+      risk_score: 55,
+      alert_level: 'MEDIUM',
+      flags_count: 2,
+      last_checked: new Date().toISOString(),
+      verification_status: 'pending_verification',
+      demo_reason: 'Similar Name (88% match) + Applications Before Verification'
+    },
+    {
+      beneficiary_id: 'demo-007',
+      name: 'Rahul Mishra',
+      district: 'Lucknow',
+      state: 'Uttar Pradesh',
+      risk_score: 48,
+      alert_level: 'MEDIUM',
+      flags_count: 2,
+      last_checked: new Date().toISOString(),
+      verification_status: 'pending_verification',
+      demo_reason: 'Same Address (8 beneficiaries) + Income ₹295,000'
+    },
+    {
+      beneficiary_id: 'demo-008',
+      name: 'Deepika Rao',
+      district: 'Bangalore',
+      state: 'Karnataka',
+      risk_score: 42,
+      alert_level: 'MEDIUM',
+      flags_count: 2,
+      last_checked: new Date().toISOString(),
+      verification_status: 'verified',
+      demo_reason: 'Document Quality Issues + Suspicious Income (₹298,500)'
+    },
+    {
+      beneficiary_id: 'demo-009',
+      name: 'Arjun Nair',
+      district: 'Kochi',
+      state: 'Kerala',
+      risk_score: 35,
+      alert_level: 'LOW',
+      flags_count: 1,
+      last_checked: new Date().toISOString(),
+      verification_status: 'verified',
+      demo_reason: 'Similar Name Pattern (85% match - within acceptable range)'
+    },
+    {
+      beneficiary_id: 'demo-010',
+      name: 'Meena Kumari',
+      district: 'Patna',
+      state: 'Bihar',
+      risk_score: 28,
+      alert_level: 'LOW',
+      flags_count: 1,
+      last_checked: new Date().toISOString(),
+      verification_status: 'verified',
+      demo_reason: 'Shared Phone (likely family members - AI confirmed legitimate)'
+    }
+  ];
 
   useEffect(() => {
     fetchAlerts();
@@ -22,11 +147,22 @@ const FraudAlerts = () => {
     try {
       const result = await aiAPI.getFraudAlerts(filterLevel || null, 100);
       setAlerts(result.alerts || []);
+      
+      // If no real alerts, show demo data by default for showcase
+      if (!result.alerts || result.alerts.length === 0) {
+        setShowDemoData(true);
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to load fraud alerts');
+      // Show demo data on error for showcase
+      setShowDemoData(true);
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleDemoData = () => {
+    setShowDemoData(!showDemoData);
   };
 
   const getAlertColor = (level) => {
