@@ -12,7 +12,7 @@ from datetime import datetime, date
 from typing import Dict, Optional, List
 
 # Configuration
-BACKEND_URL = "https://application-flow.preview.emergentagent.com/api"
+BACKEND_URL = "https://react-error-resolver.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 # Test user credentials - try multiple options
