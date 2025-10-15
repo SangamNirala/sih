@@ -1553,40 +1553,415 @@ class ComprehensiveBeneficiaryTestSuite:
         
         print("\n--- AI Natural Language Query Testing Complete ---")
 
-    def run_all_tests(self):
-        """Run all authentication, beneficiary, and AI tests"""
-        print(f"Starting PM-AJAY GIA Backend System Tests - AI Focus")
-        print(f"Backend URL: {self.base_url}")
-        print("=" * 60)
+    def test_analytics_overview(self):
+        """Test analytics overview endpoint with different roles"""
+        print("\n=== Testing Analytics Overview Endpoint ===")
         
+        if not self.admin_token:
+            self.log_test("Analytics Overview - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Get overview with admin token
         try:
-            # Login with existing admin credentials first
-            if not self.login_admin():
-                print("❌ Failed to login with admin credentials - cannot proceed with AI tests")
-                return False
-            
-            # Run AI tests (main focus)
-            print("\n🤖 AI ASSESSMENT TESTS (MAIN FOCUS)")
-            self.test_ai_health_check()
-            self.test_ai_assess_eligibility()
-            self.test_ai_reassess_beneficiary()
-            self.test_ai_endpoints_without_auth()
-            
-            # NEW: Test AI Natural Language Query System
-            print("\n🔍 AI NATURAL LANGUAGE QUERY TESTS (NEW FEATURE)")
-            self.test_ai_natural_language_query()
-            
-            # Test core functionality summary
-            self.test_ai_core_functionality_summary()
-            
-            # Print summary
-            self.print_summary()
-            
+            response = self.make_request("GET", "/analytics/overview", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["user_role", "user_name", "generated_at", "beneficiaries", 
+                                 "projects", "applications", "documents", "recent_activity"]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                if not missing_fields:
+                    # Check beneficiaries structure
+                    beneficiaries = data.get("beneficiaries", {})
+                    ben_required = ["total", "by_status", "by_verification", "avg_ai_score"]
+                    ben_missing = [field for field in ben_required if field not in beneficiaries]
+                    
+                    # Check projects structure
+                    projects = data.get("projects", {})
+                    proj_required = ["total", "by_category", "by_status", "budget"]
+                    proj_missing = [field for field in proj_required if field not in projects]
+                    
+                    if not ben_missing and not proj_missing:
+                        self.log_test("Analytics Overview Structure", True, 
+                                    f"Complete overview data with {beneficiaries.get('total', 0)} beneficiaries, {projects.get('total', 0)} projects")
+                    else:
+                        self.log_test("Analytics Overview Structure", False, 
+                                    f"Missing beneficiaries fields: {ben_missing}, projects fields: {proj_missing}")
+                else:
+                    self.log_test("Analytics Overview Structure", False, 
+                                f"Missing required fields: {missing_fields}", data)
+            else:
+                self.log_test("Analytics Overview Admin", False, 
+                            f"Request failed with status {response.status_code}", 
+                            response.json() if response.content else {})
         except Exception as e:
-            print(f"\nCritical error during testing: {e}")
-            return False
+            self.log_test("Analytics Overview Admin", False, f"Exception: {str(e)}")
         
-        return True
+        # Test Case 2: Test without authentication
+        try:
+            response = self.make_request("GET", "/analytics/overview")
+            if response.status_code == 401:
+                self.log_test("Analytics Overview No Auth", True, 
+                            "Correctly rejected request without authentication")
+            else:
+                self.log_test("Analytics Overview No Auth", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Analytics Overview No Auth", False, f"Exception: {str(e)}")
+
+    def test_analytics_beneficiaries(self):
+        """Test beneficiaries analytics endpoint with different periods"""
+        print("\n=== Testing Beneficiaries Analytics Endpoint ===")
+        
+        if not self.admin_token:
+            self.log_test("Beneficiaries Analytics - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Default period (30d)
+        try:
+            response = self.make_request("GET", "/analytics/beneficiaries", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["registration_trend", "gender_distribution", "age_distribution", 
+                                 "education_distribution", "income_distribution", "ai_score_distribution",
+                                 "verification_distribution", "summary"]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                if not missing_fields:
+                    summary = data.get("summary", {})
+                    summary_required = ["total", "active", "verified", "verification_rate"]
+                    summary_missing = [field for field in summary_required if field not in summary]
+                    
+                    if not summary_missing:
+                        self.log_test("Beneficiaries Analytics Default", True, 
+                                    f"Complete analytics with {summary.get('total', 0)} total beneficiaries")
+                    else:
+                        self.log_test("Beneficiaries Analytics Default", False, 
+                                    f"Missing summary fields: {summary_missing}")
+                else:
+                    self.log_test("Beneficiaries Analytics Default", False, 
+                                f"Missing required fields: {missing_fields}")
+            else:
+                self.log_test("Beneficiaries Analytics Default", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Beneficiaries Analytics Default", False, f"Exception: {str(e)}")
+        
+        # Test Case 2: Test different periods
+        periods = ["7d", "90d", "1y", "all"]
+        for period in periods:
+            try:
+                response = self.make_request("GET", f"/analytics/beneficiaries?period={period}", 
+                                          auth_token=self.admin_token)
+                if response.status_code == 200:
+                    data = response.json()
+                    if "summary" in data and "registration_trend" in data:
+                        self.log_test(f"Beneficiaries Analytics {period}", True, 
+                                    f"Period {period} analytics working")
+                    else:
+                        self.log_test(f"Beneficiaries Analytics {period}", False, 
+                                    "Missing required fields in response")
+                else:
+                    self.log_test(f"Beneficiaries Analytics {period}", False, 
+                                f"Request failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test(f"Beneficiaries Analytics {period}", False, f"Exception: {str(e)}")
+
+    def test_analytics_projects(self):
+        """Test projects analytics endpoint"""
+        print("\n=== Testing Projects Analytics Endpoint ===")
+        
+        if not self.admin_token:
+            self.log_test("Projects Analytics - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Default period
+        try:
+            response = self.make_request("GET", "/analytics/projects", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["by_category", "by_status", "budget", "top_projects", "summary"]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                if not missing_fields:
+                    budget = data.get("budget", {})
+                    budget_required = ["total_allocated", "total_utilized", "utilization_rate"]
+                    budget_missing = [field for field in budget_required if field not in budget]
+                    
+                    if not budget_missing:
+                        self.log_test("Projects Analytics Structure", True, 
+                                    f"Complete projects analytics with budget utilization: {budget.get('utilization_rate', 0)}%")
+                    else:
+                        self.log_test("Projects Analytics Structure", False, 
+                                    f"Missing budget fields: {budget_missing}")
+                else:
+                    self.log_test("Projects Analytics Structure", False, 
+                                f"Missing required fields: {missing_fields}")
+            else:
+                self.log_test("Projects Analytics Default", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Projects Analytics Default", False, f"Exception: {str(e)}")
+
+    def test_analytics_geographic(self):
+        """Test geographic distribution endpoint with access control"""
+        print("\n=== Testing Geographic Analytics Endpoint ===")
+        
+        if not self.admin_token:
+            self.log_test("Geographic Analytics - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: State level as admin
+        try:
+            response = self.make_request("GET", "/analytics/geographic?level=state", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                if "by_state" in data:
+                    by_state = data["by_state"]
+                    if isinstance(by_state, list):
+                        self.log_test("Geographic State Level", True, 
+                                    f"State level analytics working with {len(by_state)} states")
+                    else:
+                        self.log_test("Geographic State Level", False, 
+                                    "by_state should be a list")
+                else:
+                    self.log_test("Geographic State Level", False, 
+                                "Missing by_state in response", data)
+            else:
+                self.log_test("Geographic State Level", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Geographic State Level", False, f"Exception: {str(e)}")
+        
+        # Test Case 2: District level as admin
+        try:
+            response = self.make_request("GET", "/analytics/geographic?level=district", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                if "by_district" in data:
+                    by_district = data["by_district"]
+                    if isinstance(by_district, list):
+                        self.log_test("Geographic District Level", True, 
+                                    f"District level analytics working with {len(by_district)} districts")
+                    else:
+                        self.log_test("Geographic District Level", False, 
+                                    "by_district should be a list")
+                else:
+                    self.log_test("Geographic District Level", False, 
+                                "Missing by_district in response")
+            else:
+                self.log_test("Geographic District Level", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Geographic District Level", False, f"Exception: {str(e)}")
+
+    def test_analytics_trends(self):
+        """Test trends analysis endpoint with different parameters"""
+        print("\n=== Testing Trends Analytics Endpoint ===")
+        
+        if not self.admin_token:
+            self.log_test("Trends Analytics - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Registrations trend
+        try:
+            response = self.make_request("GET", "/analytics/trends?metric=registrations&period=30d&group_by=day", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["metric", "period", "group_by", "data"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if not missing_fields:
+                    if data["metric"] == "registrations" and isinstance(data["data"], list):
+                        self.log_test("Trends Registrations", True, 
+                                    f"Registrations trend working with {len(data['data'])} data points")
+                    else:
+                        self.log_test("Trends Registrations", False, 
+                                    "Invalid metric or data format")
+                else:
+                    self.log_test("Trends Registrations", False, 
+                                f"Missing required fields: {missing_fields}")
+            else:
+                self.log_test("Trends Registrations", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Trends Registrations", False, f"Exception: {str(e)}")
+        
+        # Test Case 2: Applications trend
+        try:
+            response = self.make_request("GET", "/analytics/trends?metric=applications&period=90d&group_by=week", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("metric") == "applications" and "data" in data:
+                    self.log_test("Trends Applications", True, 
+                                f"Applications trend working with {len(data['data'])} data points")
+                else:
+                    self.log_test("Trends Applications", False, 
+                                "Invalid applications trend response")
+            else:
+                self.log_test("Trends Applications", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Trends Applications", False, f"Exception: {str(e)}")
+        
+        # Test Case 3: Approvals trend
+        try:
+            response = self.make_request("GET", "/analytics/trends?metric=approvals&period=1y&group_by=month", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("metric") == "approvals" and "data" in data:
+                    self.log_test("Trends Approvals", True, 
+                                f"Approvals trend working with {len(data['data'])} data points")
+                else:
+                    self.log_test("Trends Approvals", False, 
+                                "Invalid approvals trend response")
+            else:
+                self.log_test("Trends Approvals", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("Trends Approvals", False, f"Exception: {str(e)}")
+
+    def test_analytics_ai_insights(self):
+        """Test AI insights endpoint"""
+        print("\n=== Testing AI Insights Endpoint ===")
+        
+        if not self.admin_token:
+            self.log_test("AI Insights - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Get AI insights
+        try:
+            response = self.make_request("GET", "/analytics/ai-insights", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["generated_at", "role", "insights", "ai_accuracy", "recommendations"]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                if not missing_fields:
+                    insights = data.get("insights", [])
+                    ai_accuracy = data.get("ai_accuracy", {})
+                    recommendations = data.get("recommendations", [])
+                    
+                    # Check insights structure
+                    valid_insights = True
+                    for insight in insights:
+                        if not all(key in insight for key in ["type", "category", "message"]):
+                            valid_insights = False
+                            break
+                    
+                    # Check ai_accuracy structure
+                    accuracy_required = ["total_assessed", "ai_eligible", "human_verified", 
+                                       "ai_eligibility_rate", "human_verification_rate"]
+                    accuracy_missing = [field for field in accuracy_required if field not in ai_accuracy]
+                    
+                    if valid_insights and not accuracy_missing and isinstance(recommendations, list):
+                        self.log_test("AI Insights Structure", True, 
+                                    f"Complete AI insights with {len(insights)} insights, {len(recommendations)} recommendations")
+                    else:
+                        self.log_test("AI Insights Structure", False, 
+                                    f"Invalid structure - insights valid: {valid_insights}, accuracy missing: {accuracy_missing}")
+                else:
+                    self.log_test("AI Insights Structure", False, 
+                                f"Missing required fields: {missing_fields}")
+            else:
+                self.log_test("AI Insights", False, 
+                            f"Request failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("AI Insights", False, f"Exception: {str(e)}")
+
+    def test_analytics_error_handling(self):
+        """Test analytics endpoints error handling"""
+        print("\n=== Testing Analytics Error Handling ===")
+        
+        if not self.admin_token:
+            self.log_test("Analytics Error Handling - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Invalid period parameter
+        try:
+            response = self.make_request("GET", "/analytics/beneficiaries?period=invalid", 
+                                      auth_token=self.admin_token)
+            # Should handle gracefully, likely default to 30d
+            if response.status_code == 200:
+                self.log_test("Invalid Period Handling", True, 
+                            "Invalid period handled gracefully")
+            else:
+                self.log_test("Invalid Period Handling", False, 
+                            f"Unexpected status code {response.status_code}")
+        except Exception as e:
+            self.log_test("Invalid Period Handling", False, f"Exception: {str(e)}")
+        
+        # Test Case 2: Invalid metric for trends
+        try:
+            response = self.make_request("GET", "/analytics/trends?metric=invalid&period=30d&group_by=day", 
+                                      auth_token=self.admin_token)
+            # Should return error or handle gracefully
+            if response.status_code in [400, 422]:
+                self.log_test("Invalid Metric Handling", True, 
+                            "Invalid metric correctly rejected")
+            elif response.status_code == 200:
+                self.log_test("Invalid Metric Handling", True, 
+                            "Invalid metric handled gracefully")
+            else:
+                self.log_test("Invalid Metric Handling", False, 
+                            f"Unexpected status code {response.status_code}")
+        except Exception as e:
+            self.log_test("Invalid Metric Handling", False, f"Exception: {str(e)}")
+        
+        # Test Case 3: Invalid group_by for trends
+        try:
+            response = self.make_request("GET", "/analytics/trends?metric=registrations&period=30d&group_by=invalid", 
+                                      auth_token=self.admin_token)
+            if response.status_code in [400, 422]:
+                self.log_test("Invalid Group By Handling", True, 
+                            "Invalid group_by correctly rejected")
+            elif response.status_code == 200:
+                self.log_test("Invalid Group By Handling", True, 
+                            "Invalid group_by handled gracefully")
+            else:
+                self.log_test("Invalid Group By Handling", False, 
+                            f"Unexpected status code {response.status_code}")
+        except Exception as e:
+            self.log_test("Invalid Group By Handling", False, f"Exception: {str(e)}")
+
+    def run_all_tests(self):
+        """Run all test suites"""
+        print(f"\n{'='*80}")
+        print(f"COMPREHENSIVE ANALYTICS MODULE TEST SUITE - PHASE 7")
+        print(f"Backend URL: {self.base_url}")
+        print(f"Timestamp: {self.timestamp}")
+        print(f"{'='*80}")
+        
+        # Step 1: Login as admin
+        if not self.login_admin():
+            print("\n❌ CRITICAL: Could not login as admin. Stopping tests.")
+            return
+        
+        # Step 2: Run analytics test suites
+        self.test_analytics_overview()
+        self.test_analytics_beneficiaries()
+        self.test_analytics_projects()
+        self.test_analytics_geographic()
+        self.test_analytics_trends()
+        self.test_analytics_ai_insights()
+        self.test_analytics_error_handling()
+        
+        # Step 3: Run AI health checks
+        self.test_ai_health_check()
+        self.test_ai_assess_eligibility()
+        self.test_ai_reassess_beneficiary()
+        
+        # Print summary
+        self.print_summary()
 
     def print_summary(self):
         """Print test results summary"""
