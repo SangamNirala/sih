@@ -5,7 +5,7 @@ This directory contains sample documents for testing the document upload and AI 
 ## 📋 Available Documents
 
 ### 1. SC Certificate (Scheduled Caste Certificate)
-**File:** `sc_certificate.pdf`
+**File:** `sc_certificate.pdf` (3.2 KB)
 
 A sample Scheduled Caste certificate issued by the Government of Maharashtra, Tehsildar Office, Mumbai District.
 
