@@ -924,31 +924,32 @@ async def get_ai_insights(
             "verification_status": "verified"
         })
         
+        # Always include ai_accuracy field
+        ai_accuracy = {
+            "total_assessed": total_assessed,
+            "ai_eligible": ai_eligible,
+            "human_verified": human_verified,
+            "ai_eligibility_rate": round((ai_eligible / total_assessed * 100), 2) if total_assessed > 0 else 0,
+            "human_verification_rate": round((human_verified / total_assessed * 100), 2) if total_assessed > 0 else 0
+        }
+        
+        insights["ai_accuracy"] = ai_accuracy
+        
+        # Generate insight only if there's data
         if total_assessed > 0:
-            ai_accuracy = {
-                "total_assessed": total_assessed,
-                "ai_eligible": ai_eligible,
-                "human_verified": human_verified,
-                "ai_eligibility_rate": round((ai_eligible / total_assessed * 100), 2),
-                "human_verification_rate": round((human_verified / total_assessed * 100), 2)
-            }
-            
-            insights["ai_accuracy"] = ai_accuracy
-            
-            # Generate insight
-            if ai_eligibility_rate := ai_accuracy["ai_eligibility_rate"]:
-                if ai_eligibility_rate > 80:
-                    insights["insights"].append({
-                        "type": "positive",
-                        "category": "ai_performance",
-                        "message": f"AI screening is performing well with {ai_eligibility_rate}% eligibility rate. This indicates most beneficiaries meet the scheme criteria."
-                    })
-                elif ai_eligibility_rate < 50:
-                    insights["insights"].append({
-                        "type": "warning",
-                        "category": "ai_performance",
-                        "message": f"AI eligibility rate is low at {ai_eligibility_rate}%. Consider reviewing beneficiary selection criteria or outreach strategy."
-                    })
+            ai_eligibility_rate = ai_accuracy["ai_eligibility_rate"]
+            if ai_eligibility_rate > 80:
+                insights["insights"].append({
+                    "type": "positive",
+                    "category": "ai_performance",
+                    "message": f"AI screening is performing well with {ai_eligibility_rate}% eligibility rate. This indicates most beneficiaries meet the scheme criteria."
+                })
+            elif ai_eligibility_rate < 50:
+                insights["insights"].append({
+                    "type": "warning",
+                    "category": "ai_performance",
+                    "message": f"AI eligibility rate is low at {ai_eligibility_rate}%. Consider reviewing beneficiary selection criteria or outreach strategy."
+                })
         
         # ===== APPLICATION BOTTLENECK ANALYSIS =====
         # Find stages where applications are stuck
