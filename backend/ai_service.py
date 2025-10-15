@@ -1256,7 +1256,7 @@ Query: "Show me skill development projects with low enrollment"
         collection_name = query_plan.get("collection")
         collection = collection_map.get(collection_name)
         
-        if not collection:
+        if collection is None:
             raise Exception(f"Invalid collection: {collection_name}")
         
         # Build final query with role-based filters
