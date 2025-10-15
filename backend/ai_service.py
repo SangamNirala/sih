@@ -7,7 +7,7 @@ import os
 import json
 import logging
 from typing import Dict, Any, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 import google.generativeai as genai
 from dateutil.relativedelta import relativedelta
 from dateutil import parser
