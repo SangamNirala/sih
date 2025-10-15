@@ -96,6 +96,12 @@ async def create_indexes():
     await audit_logs_collection.create_index("entity_id")
     await audit_logs_collection.create_index("timestamp")
     await audit_logs_collection.create_index("action")
+    
+    # Reports indexes
+    await reports_collection.create_index("report_id", unique=True)
+    await reports_collection.create_index("generated_by")
+    await reports_collection.create_index("report_type")
+    await reports_collection.create_index("created_at")
 
 async def get_database():
     """Get database instance"""
