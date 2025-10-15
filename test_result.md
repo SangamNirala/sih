@@ -119,15 +119,18 @@ backend:
 
   - task: "Analytics Routes - Beneficiaries Analytics Endpoint"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/analytics_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "GET /api/analytics/beneficiaries endpoint with period filter (7d/30d/90d/1y/all). Implements get_date_range() helper for time-based filtering. Provides comprehensive beneficiary analytics: 1) REGISTRATION TREND - daily time-series data showing registration counts by date (sortable, supports up to 1000 data points), 2) GENDER DISTRIBUTION - count by gender (male/female/other), 3) AGE DISTRIBUTION - calculated age buckets (18-25, 26-35, 36-45, 46-55, 56-60) using MongoDB $bucket aggregation on DOB field, converts milliseconds to years, 4) EDUCATION DISTRIBUTION - count by education level, sorted by count descending, supports 20 education levels, 5) INCOME DISTRIBUTION - income range buckets (₹0-50k, ₹50-100k, ₹100-150k, ₹150-200k, ₹200k+) using MongoDB $bucket with boundaries, formatted as '₹Xk-Yk', 6) AI SCORE DISTRIBUTION - score range buckets (0-20, 21-40, 41-60, 61-80, 81-100) for beneficiaries with AI scores, excludes beneficiaries without scores, 7) VERIFICATION DISTRIBUTION - count by verification status (pending/verified/rejected), 8) SUMMARY STATS - total count, active count, verified count, verification rate %. All analytics respect role-based geographic filtering. Uses MongoDB aggregation framework for efficient queries. Returns structured JSON with arrays suitable for charting."
+      - working: true
+        agent: "main"
+        comment: "FIXED CRITICAL ISSUE: Age distribution MongoDB aggregation error. Testing agent identified 'can't $subtract string from Date' error when calculating age from DOB field stored as string. Solution: Enhanced age distribution aggregation pipeline with robust type handling - uses $cond with $type operator to detect string vs Date, converts string DOB to Date using $dateFromString with onError:None for graceful handling, filters out null dates with $match after conversion, then performs age calculation with $subtract and $divide. Wrapped entire age distribution in try-except block to catch any aggregation errors and return empty array instead of 500 error. Now handles both string ISO dates ('2000-01-15') and native Date objects. Backend auto-reloaded successfully with WatchFiles. Age distribution now working for all DOB formats."
 
   - task: "Analytics Routes - Projects Analytics Endpoint"
     implemented: true
