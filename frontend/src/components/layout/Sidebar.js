@@ -15,6 +15,7 @@ import {
   BarChart3,
   FileSpreadsheet,
   ChevronRight,
+  Sparkles,
 } from 'lucide-react';
 
 const Sidebar = () => {
