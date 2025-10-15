@@ -439,7 +439,9 @@ const Documents = () => {
                     onDownload={handleDownload}
                     onDelete={handleDelete}
                     onVerify={setVerifyDocument}
+                    onAIVerify={handleVerifyDocument}
                     canVerify={canVerify}
+                    verifying={verifying && selectedDocument?.document_id === doc.document_id}
                   />
                 ))}
               </div>
