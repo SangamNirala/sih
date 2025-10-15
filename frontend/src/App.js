@@ -22,6 +22,8 @@ import Projects from './pages/Projects';
 import ProjectCreate from './pages/ProjectCreate';
 import ProjectDetails from './pages/ProjectDetails';
 import Applications from './pages/Applications';
+import ApplicationDetails from './pages/ApplicationDetails';
+import ApplicationSubmit from './pages/ApplicationSubmit';
 import Documents from './pages/Documents';
 import Analytics from './pages/Analytics';
 import Reports from './pages/Reports';
