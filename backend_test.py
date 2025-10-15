@@ -1572,6 +1572,10 @@ class ComprehensiveBeneficiaryTestSuite:
             self.test_ai_reassess_beneficiary()
             self.test_ai_endpoints_without_auth()
             
+            # NEW: Test AI Natural Language Query System
+            print("\n🔍 AI NATURAL LANGUAGE QUERY TESTS (NEW FEATURE)")
+            self.test_ai_natural_language_query()
+            
             # Test core functionality summary
             self.test_ai_core_functionality_summary()
             
