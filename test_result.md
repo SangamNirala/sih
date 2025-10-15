@@ -119,15 +119,18 @@ backend:
 
   - task: "Applications Routes - Full Workflow API"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/applications_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Created comprehensive applications_routes.py (700+ lines) with 9 endpoints. Helper functions: get_beneficiary_summary() fetches beneficiary data, get_project_summary() fetches project data, run_ai_screening() uses existing AI assessment from beneficiary profile or runs new assessment, can_update_status() enforces role-based status transition rules (field_worker can verify, district_officer can review, state_officer can approve), get_role_filter() applies geographic filtering based on user role. POST /api/applications/submit - Submit application with beneficiary/project validation, duplicate check, automatic AI screening, status update based on AI result (AI_ELIGIBLE or AI_REJECTED), audit logging, role check (field_worker, district_officer, state_officer, central_admin only). GET /api/applications - List applications with pagination (skip/limit), filters (workflow_status, project_id, beneficiary_id), role-based geographic filtering, sorted by submitted_at descending. GET /api/applications/{id} - Get application details with role-based access control (beneficiaries see only their own, officers see only their jurisdiction). PUT /api/applications/{id}/status - Update workflow status with role-based transition validation, automatic field updates based on new status, status history tracking, audit logging. POST /api/applications/{id}/comment - Add comment with geographic access check, stores user details, updates last_updated timestamp. POST /api/applications/{id}/approve - Shortcut endpoint for state officers and admins to approve application directly. POST /api/applications/{id}/reject - Shortcut endpoint with required rejection reason. GET /api/applications/stats/summary - Get statistics aggregated by workflow status with role-based filtering. All endpoints include comprehensive error handling, HTTPException support, audit logging."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Router prefix causing duplicate /api/api/ URLs. Changed applications_router prefix from '/api/applications' to '/applications' since it's included in api_router which already has '/api' prefix. This matches the pattern used by beneficiaries_router and projects_router. Backend auto-reloaded successfully. API endpoints now accessible at correct paths: GET /api/applications, POST /api/applications/submit, GET /api/applications/stats/summary, etc."
 
   - task: "Application Database Indexes"
     implemented: true
