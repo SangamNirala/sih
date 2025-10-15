@@ -28,6 +28,7 @@ class ComprehensiveBeneficiaryTestSuite:
         self.test_results = []
         self.timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         self.created_beneficiaries = []  # Track created beneficiaries for cleanup
+        self.test_beneficiary_id = None  # Store beneficiary ID for AI testing
         
     def log_test(self, test_name: str, success: bool, message: str, details: Optional[Dict] = None):
         """Log test results"""
