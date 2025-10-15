@@ -14,6 +14,7 @@ import Layout from '../components/layout/Layout';
 import { useAuth } from '../contexts/AuthContext';
 import { beneficiariesAPI, aiAPI } from '../services/api';
 import AIAssessmentCard from '../components/beneficiary/AIAssessmentCard';
+import ProjectRecommendationsTab from '../components/beneficiary/ProjectRecommendationsTab';
 
 const BeneficiaryDetails = () => {
   const { id } = useParams();
