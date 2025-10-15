@@ -12,7 +12,7 @@ from datetime import datetime, date
 from typing import Dict, Optional, List
 
 # Configuration
-BACKEND_URL = "https://gia-analytics.preview.emergentagent.com/api"
+BACKEND_URL = "https://data-central-13.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 # Test user credentials - try multiple options
