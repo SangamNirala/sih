@@ -182,15 +182,18 @@ backend:
 
   - task: "Analytics Routes - AI Insights Endpoint"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/analytics_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "GET /api/analytics/ai-insights endpoint generates intelligent insights and recommendations. Provides 5 insight categories: 1) AI ACCURACY METRICS - compares AI eligibility predictions with human verification decisions, calculates ai_eligibility_rate and human_verification_rate, generates insights: 'positive' if >80% (AI performing well), 'warning' if <50% (review needed), includes total assessed, ai_eligible, and human_verified counts, 2) APPLICATION BOTTLENECK ANALYSIS - detects workflow stages where applications are stuck, flags any non-terminal status with >30% of total applications as bottleneck, generates 'alert' type insights with percentage and stage name, helps identify process delays, 3) PROJECT PERFORMANCE INSIGHTS - identifies underperforming active projects with enrollment_rate <50%, lists top 3-5 projects by name, generates 'warning' with recommendation to increase awareness or review eligibility, uses MongoDB aggregation with $project and enrollment rate calculation, 4) BUDGET UTILIZATION INSIGHTS - analyzes budget efficiency, 'warning' if utilization <60% (accelerate or reallocate), 'positive' if >90% (excellent efficiency), calculates utilization rate from total_allocated and total_utilized aggregates, 5) DOCUMENT VERIFICATION INSIGHTS - counts pending AI verifications, generates 'alert' if >50 documents pending, recommends batch verification. Additionally provides ROLE-BASED RECOMMENDATIONS array: central_admin gets state performance and AI training recommendations, state_officer gets district monitoring advice, district_officer gets field worker training suggestions, field_worker gets verification focus tips. Returns insights array with type (positive/warning/alert), category, and message. All analytics respect geographic filtering. Generated_at timestamp included."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: AI insights endpoint working correctly. Fixed missing ai_accuracy field - now always included even when no assessments exist (returns zeros). All 5 insight categories generating correctly based on data. Role-based recommendations provided for each role. Insights array properly categorized by type (positive/warning/alert). Response structure complete with generated_at, role, insights array, ai_accuracy object, and recommendations array."
 
   - task: "Analytics Router Registration"
     implemented: true
