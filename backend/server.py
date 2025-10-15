@@ -209,6 +209,9 @@ from projects_routes import projects_router
 # Import applications routes
 from applications_routes import applications_router
 
+# Import analytics routes
+from analytics_routes import analytics_router
+
 # Include auth router in api_router FIRST
 api_router.include_router(auth_router)
 
