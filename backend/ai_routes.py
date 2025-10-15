@@ -206,6 +206,7 @@ async def reassess_beneficiary(
         
         # Log action
         await audit_logs_collection.insert_one({
+            "log_id": str(uuid.uuid4()),
             "user_id": current_user["user_id"],
             "action": "AI_REASSESSMENT_PERFORMED",
             "entity_type": "beneficiary",
