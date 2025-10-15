@@ -254,19 +254,33 @@ const Applications = () => {
   ];
 
   useEffect(() => {
-    fetchApplications();
-    fetchStats();
-  }, []);
+    if (!showDemoData) {
+      fetchApplications();
+      fetchStats();
+    } else {
+      // Load demo data
+      setApplications(demoApplications);
+      setStats(demoStats);
+      setLoading(false);
+    }
+  }, [showDemoData]);
 
   const fetchApplications = async () => {
     setLoading(true);
     try {
       const response = await applicationsAPI.list({ limit: 200 });
       setApplications(response.applications || []);
+      
+      // If no real applications, show demo data by default for showcase
+      if (!response.applications || response.applications.length === 0) {
+        setShowDemoData(true);
+      }
     } catch (error) {
       console.error('Error fetching applications:', error);
       // Don't show alert popup - just set empty array and show empty state
       setApplications([]);
+      // Show demo data on error for showcase
+      setShowDemoData(true);
     } finally {
       setLoading(false);
     }
@@ -280,6 +294,10 @@ const Applications = () => {
       console.error('Error fetching stats:', error);
       // Silently handle error - stats will show default values (0)
     }
+  };
+
+  const toggleDemoData = () => {
+    setShowDemoData(!showDemoData);
   };
 
   const getStatusBadge = (status) => {
