@@ -160,6 +160,26 @@ const Documents = () => {
     }
   };
 
+  // Handle AI document verification
+  const handleVerifyDocument = async (document) => {
+    try {
+      setVerifying(true);
+      setSelectedDocument(document);
+      
+      const response = await aiAPI.verifyDocument(document.document_id, true);
+      setVerification(response.verification);
+      setShowVerificationModal(true);
+      
+      // Refresh document list to show updated verification status
+      await fetchDocuments();
+    } catch (error) {
+      console.error('Verification error:', error);
+      alert(error.response?.data?.detail || 'Failed to verify document');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   // Apply filters
   const applyFilters = () => {
     setPagination(prev => ({ ...prev, skip: 0 }));
