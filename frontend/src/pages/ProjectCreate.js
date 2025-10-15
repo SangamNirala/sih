@@ -574,7 +574,7 @@ const ProjectCreate = () => {
                     disabled={user?.role !== 'central_admin' && user?.state}
                   >
                     <option value="">Select State</option>
-                    {indianStates.map(state => (
+                    {INDIAN_STATES.map(state => (
                       <option key={state} value={state}>{state}</option>
                     ))}
                   </select>
