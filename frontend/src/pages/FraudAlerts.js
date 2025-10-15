@@ -291,7 +291,14 @@ const FraudAlerts = () => {
           <div className="grid gap-4">
             {(showDemoData ? demoAlerts : alerts).map((alert) => {
               return (
-                <div key={alert.beneficiary_id} className={`bg-white rounded-lg shadow-md p-6 border-l-4 ${getBorderColor(alert.alert_level)}`}>
+                <div key={alert.beneficiary_id} className={`bg-white rounded-lg shadow-md p-6 border-l-4 ${getBorderColor(alert.alert_level)} ${alert.demo_reason ? 'relative' : ''}`}>
+                  {alert.demo_reason && (
+                    <div className="absolute top-2 right-2">
+                      <span className="px-2 py-1 text-xs font-bold bg-amber-100 text-amber-800 rounded">
+                        DEMO
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
@@ -300,7 +307,7 @@ const FraudAlerts = () => {
                           {alert.alert_level}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-3">
                         <div>
                           <p className="text-gray-500">Location</p>
                           <p className="font-medium text-gray-900">{alert.district}, {alert.state}</p>
@@ -318,9 +325,21 @@ const FraudAlerts = () => {
                           <p className="font-medium text-gray-900">{alert.verification_status}</p>
                         </div>
                       </div>
+                      {alert.demo_reason && (
+                        <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                          <p className="text-xs font-semibold text-gray-700 mb-1">🚨 Fraud Indicators Detected:</p>
+                          <p className="text-sm text-gray-600">{alert.demo_reason}</p>
+                        </div>
+                      )}
                     </div>
                     <button
-                      onClick={() => navigate(`/beneficiaries/${alert.beneficiary_id}`)}
+                      onClick={() => {
+                        if (alert.demo_reason) {
+                          alert(`📊 Demo Data Alert\n\nThis is a demonstration case showing:\n\n${alert.demo_reason}\n\nIn production, clicking "View" would navigate to the full beneficiary details page with complete fraud analysis.`);
+                        } else {
+                          navigate(`/beneficiaries/${alert.beneficiary_id}`);
+                        }
+                      }}
                       className="ml-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
                     >
                       <Eye className="w-4 h-4" />
