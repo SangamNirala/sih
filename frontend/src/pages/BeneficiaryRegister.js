@@ -184,7 +184,48 @@ const BeneficiaryRegister = () => {
       navigate(`/beneficiaries/${response.beneficiary_id}`);
     } catch (error) {
       console.error('Registration error:', error);
-      const errorMessage = error.response?.data?.detail || 'Failed to register beneficiary. Please try again.';
+      let errorMessage = 'Failed to register beneficiary. Please try again.';
+      
+      // Handle different error formats from backend
+      if (error.response?.data?.detail) {
+        const detail = error.response.data.detail;
+        
+        // Handle array of Pydantic validation errors
+        if (Array.isArray(detail)) {
+          errorMessage = detail.map(err => {
+            if (typeof err === 'object' && err !== null && err.msg) {
+              const field = err.loc?.filter(l => l !== 'body').join('.') || 'field';
+              return `${field}: ${err.msg}`;
+            }
+            return String(err);
+          }).join('; ');
+        }
+        // Handle single Pydantic validation error object
+        else if (typeof detail === 'object' && detail !== null) {
+          if (detail.msg) {
+            const field = detail.loc?.filter(l => l !== 'body').join('.') || 'field';
+            errorMessage = `${field}: ${detail.msg}`;
+          } else {
+            errorMessage = JSON.stringify(detail);
+          }
+        }
+        // Handle string errors
+        else if (typeof detail === 'string') {
+          errorMessage = detail;
+        }
+        // Fallback for other types
+        else {
+          errorMessage = String(detail);
+        }
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      // CRITICAL: Ensure errorMessage is always a string
+      if (typeof errorMessage !== 'string') {
+        errorMessage = String(errorMessage);
+      }
+      
       alert(errorMessage);
       setErrors({ submit: errorMessage });
     } finally {
