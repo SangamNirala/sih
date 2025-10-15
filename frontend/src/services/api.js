@@ -312,19 +312,67 @@ export const projectsAPI = {
 // =====================================================
 
 export const applicationsAPI = {
-  // Placeholder for future implementation
-  list: async (params = {}) => {
-    const response = await api.get('/applications', { params });
-    return response.data;
-  },
-  
-  getById: async (id) => {
-    const response = await api.get(`/applications/${id}`);
-    return response.data;
-  },
-  
+  /**
+   * Submit new application
+   */
   submit: async (data) => {
-    const response = await api.post('/applications/submit', data);
+    const response = await api.post('/api/applications/submit', data);
+    return response.data;
+  },
+
+  /**
+   * List applications with filters
+   */
+  list: async (params = {}) => {
+    const response = await api.get('/api/applications', { params });
+    return response.data;
+  },
+
+  /**
+   * Get application by ID
+   */
+  getById: async (id) => {
+    const response = await api.get(`/api/applications/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Update application status
+   */
+  updateStatus: async (id, data) => {
+    const response = await api.put(`/api/applications/${id}/status`, data);
+    return response.data;
+  },
+
+  /**
+   * Add comment to application
+   */
+  addComment: async (id, comment) => {
+    const response = await api.post(`/api/applications/${id}/comment`, { comment });
+    return response.data;
+  },
+
+  /**
+   * Approve application
+   */
+  approve: async (id, notes = null) => {
+    const response = await api.post(`/api/applications/${id}/approve`, { notes });
+    return response.data;
+  },
+
+  /**
+   * Reject application
+   */
+  reject: async (id, reason) => {
+    const response = await api.post(`/api/applications/${id}/reject`, { reason });
+    return response.data;
+  },
+
+  /**
+   * Get application statistics
+   */
+  getStats: async () => {
+    const response = await api.get('/api/applications/stats/summary');
     return response.data;
   },
 };
