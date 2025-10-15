@@ -25,6 +25,7 @@ documents_collection = db.documents
 progress_tracking_collection = db.progress_tracking
 financial_tracking_collection = db.financial_tracking
 audit_logs_collection = db.audit_logs
+reports_collection = db.reports
 
 # =====================================================
 # DATABASE HELPER FUNCTIONS
