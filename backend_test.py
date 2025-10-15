@@ -1326,18 +1326,24 @@ class ComprehensiveBeneficiaryTestSuite:
         
         # Check if key AI tests passed
         ai_health_passed = any(r["test"] == "AI Health Check" and r["success"] for r in self.test_results)
-        ai_assessment_passed = any(r["test"] == "AI Assessment by Beneficiary ID" and r["success"] for r in self.test_results)
-        gemini_model_working = any("gemini-2.0-flash-exp" in str(r.get("details", "")) for r in self.test_results if r["success"])
+        ai_assessment_passed = any(r["test"] == "AI Assessment by Direct Data" and r["success"] for r in self.test_results)
+        gemini_model_working = any("gemini-2.0-flash-exp" in str(r.get("message", "")) for r in self.test_results if r["success"])
         
-        if ai_health_passed and ai_assessment_passed and gemini_model_working:
+        # Check for any 404 model errors
+        no_404_errors = not any("404" in str(r.get("details", "")) and "gemini-1.5-pro" in str(r.get("details", "")) for r in self.test_results)
+        
+        if ai_health_passed and ai_assessment_passed and gemini_model_working and no_404_errors:
             self.log_test("AI Core Functionality", True, 
                         "✅ CRITICAL SUCCESS: Gemini 2.0 Flash model is working correctly, no 404 model errors")
-        elif ai_health_passed and gemini_model_working:
+        elif ai_health_passed and gemini_model_working and no_404_errors:
             self.log_test("AI Core Functionality", True, 
                         "✅ PARTIAL SUCCESS: AI service healthy with Gemini 2.0, minor issues with some endpoints")
+        elif not no_404_errors:
+            self.log_test("AI Core Functionality", False, 
+                        "❌ CRITICAL FAILURE: Still getting 404 model errors - Gemini upgrade failed")
         else:
             self.log_test("AI Core Functionality", False, 
-                        "❌ CRITICAL FAILURE: AI service or Gemini model not working properly")
+                        "❌ FAILURE: AI service or Gemini model not working properly")
 
     def test_logout(self):
         """Test logout endpoint"""
