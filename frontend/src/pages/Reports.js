@@ -258,6 +258,12 @@ const Reports = () => {
   };
 
   const handleDownloadReport = async (report) => {
+    // In demo mode, show a message instead of actual download
+    if (demoMode) {
+      alert(`Demo Mode: In production, "${report.report_name}.${report.format}" would be downloaded.\n\nFile Size: ${formatFileSize(report.file_size)}\nRecords: ${report.total_records}\nGenerated: ${formatDate(report.created_at)}`);
+      return;
+    }
+
     try {
       const blob = await reportsAPI.download(report.report_id);
       const url = window.URL.createObjectURL(blob);
