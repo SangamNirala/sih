@@ -52,8 +52,11 @@ async def create_indexes():
     
     # Projects indexes
     await projects_collection.create_index("project_id", unique=True)
+    await projects_collection.create_index("state")
+    await projects_collection.create_index("district")
     await projects_collection.create_index("category")
     await projects_collection.create_index("status")
+    await projects_collection.create_index("created_at")
     await projects_collection.create_index([("state", 1), ("district", 1)])
     await projects_collection.create_index("start_date")
     await projects_collection.create_index("end_date")
