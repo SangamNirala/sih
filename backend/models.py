@@ -39,12 +39,18 @@ class VerificationStatus(str, Enum):
     REJECTED = "rejected"
 
 class WorkflowStatus(str, Enum):
+    """Application workflow statuses"""
     SUBMITTED = "submitted"
-    AI_SCREENED = "ai_screened"
-    FIELD_VERIFIED = "field_verified"
-    DISTRICT_APPROVED = "district_approved"
-    STATE_APPROVED = "state_approved"
+    AI_SCREENING = "ai_screening"
+    AI_ELIGIBLE = "ai_eligible"
+    AI_REJECTED = "ai_rejected"
+    FIELD_VERIFICATION = "field_verification"
+    DISTRICT_REVIEW = "district_review"
+    STATE_APPROVAL = "state_approval"
+    APPROVED = "approved"
+    ACTIVE = "active"
     REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
 
 class DocumentType(str, Enum):
     SC_CERTIFICATE = "sc_certificate"
