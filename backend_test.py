@@ -1408,6 +1408,9 @@ class ComprehensiveBeneficiaryTestSuite:
             self.test_ai_reassess_beneficiary()
             self.test_ai_endpoints_without_auth()
             
+            # Test core functionality summary
+            self.test_ai_core_functionality_summary()
+            
             # Print summary
             self.print_summary()
             
