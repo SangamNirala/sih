@@ -1,0 +1,75 @@
+========================================
+SAMPLE DOCUMENTS SUMMARY
+========================================
+
+Created: January 2025
+Purpose: Testing PM-AJAY GIA Document Upload & AI Verification
+
+BENEFICIARY INFORMATION:
+------------------------
+Name: RAJESH KUMAR SHARMA
+Father's Name: VIJAY SHARMA
+Date of Birth: 15th March 1995 (15/03/1995)
+Gender: Male
+Address: Flat 203, Shanti Apartments, Andheri West, Mumbai - 400058
+District: Mumbai
+State: Maharashtra
+Caste: MAHAR (Scheduled Caste)
+Occupation: Daily Wage Worker
+Annual Income: ₹ 1,80,000
+
+DOCUMENTS INCLUDED:
+-------------------
+
+1. SC Certificate (sc_certificate.pdf) - 3.2 KB
+   Certificate No: SC/MH/2024/001234
+   Valid Until: 31st December 2027
+   Issued By: Tehsildar, Mumbai District
+
+2. Income Certificate (income_certificate.pdf) - 4.0 KB
+   Certificate No: INC/MH/2024/005678
+   Valid Until: 31st March 2025
+   Issued By: Revenue Inspector, Mumbai District
+
+3. Aadhaar Card (aadhar_card.pdf) - 2.4 KB
+   Aadhaar Number: 1234 5678 9012
+   Issued By: Government of India
+
+4. Beneficiary Photo (beneficiary_photo.jpg) - 23 KB
+   Format: JPEG (400x500 pixels)
+   Style: Passport photo
+
+USAGE:
+------
+1. These documents are for TESTING ONLY
+2. All documents contain consistent beneficiary information
+3. Use for testing document upload, verification, and AI features
+4. See README.md for detailed instructions
+
+FILES IN THIS DIRECTORY:
+------------------------
+✓ sc_certificate.pdf          - SC Certificate (PDF)
+✓ income_certificate.pdf       - Income Certificate (PDF)
+✓ aadhar_card.pdf             - Aadhaar Card (PDF)
+✓ beneficiary_photo.jpg        - Beneficiary Photo (JPEG)
+✓ README.md                    - Detailed documentation
+✓ SUMMARY.txt                  - This file
+✓ sc_certificate.html          - SC Certificate (HTML source)
+✓ income_certificate.html      - Income Certificate (HTML source)
+✓ aadhar_card.html            - Aadhaar Card (HTML source)
+✓ create_pdfs.py              - Script to generate PDFs
+✓ create_photo.py             - Script to generate photo
+✓ convert_to_pdf.py           - Alternate conversion script
+
+QUICK TEST STEPS:
+-----------------
+1. Login to PM-AJAY GIA system
+2. Navigate to: Beneficiaries → Register New Beneficiary
+3. Fill in beneficiary details (use data above)
+4. Upload all 4 documents during registration
+5. Test AI verification on uploaded documents
+6. Check verification results and extracted data
+
+For detailed instructions, see README.md
+
+========================================
