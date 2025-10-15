@@ -724,7 +724,7 @@ frontend:
     file: "/app/frontend/src/pages/Documents.js"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
@@ -732,6 +732,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "FIXED: Runtime error in DocumentPreviewModal component. Issue was naming conflict between the 'document' prop and the global 'document' object used for event listeners. Changed prop destructuring to 'document: documentData' and updated all references. Also explicitly used 'window.document' for DOM access. Error resolved - component now properly cleans up event listeners on unmount."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Document upload error - 'Objects are not valid as a React child (found: object with keys {type, loc, msg, input, ctx})'. User reported React runtime error when clicking submit button after uploading document. Root cause: Pydantic validation errors from backend were not being properly converted to strings before rendering. Solution: Enhanced error handling in DocumentUploader.js to properly parse all Pydantic validation error formats (arrays, single objects, nested structures). Added defensive rendering logic to ensure errors are always displayed as strings, never as objects. Error parsing now handles: 1) Arrays of validation errors, 2) Single validation error objects, 3) Nested error structures, 4) String errors. All error values are now guaranteed to be strings before storing in state or rendering in JSX."
 
   - task: "Analytics Page"
     implemented: true
