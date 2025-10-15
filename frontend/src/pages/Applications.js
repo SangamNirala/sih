@@ -491,16 +491,45 @@ const Applications = () => {
               <p className="text-gray-600 mt-1">Manage project application workflow</p>
             </div>
 
-            {canSubmitApplication() && (
+            <div className="flex gap-3">
               <button
-                onClick={() => navigate('/applications/submit')}
-                className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                onClick={toggleDemoData}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  showDemoData 
+                    ? 'bg-purple-600 text-white hover:bg-purple-700' 
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
               >
-                <Plus className="w-5 h-5 mr-2" />
-                Submit Application
+                {showDemoData ? '📊 Demo Data (ON)' : '📊 Demo Data (OFF)'}
               </button>
-            )}
+              {canSubmitApplication() && (
+                <button
+                  onClick={() => navigate('/applications/submit')}
+                  className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <Plus className="w-5 h-5 mr-2" />
+                  Submit Application
+                </button>
+              )}
+            </div>
           </div>
+
+          {/* Demo Data Banner */}
+          {showDemoData && (
+            <div className="bg-purple-50 border-l-4 border-purple-500 p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="font-semibold text-purple-900">Demonstration Mode Active</h3>
+                  <p className="text-sm text-purple-800 mt-1">
+                    Showing sample application workflow for showcase purposes. These demonstrate the complete lifecycle from 
+                    submission through AI screening, field verification, district review, state approval, to final approval. 
+                    Toggle off to view actual system data.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Stats - Always show with default 0 values */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
