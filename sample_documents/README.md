@@ -117,10 +117,11 @@ This consistency allows testing of the AI system's **cross-validation** features
 2. **Upload Documents:**
    - Navigate to the beneficiary's details page
    - Go to Documents tab
-   - Upload each PDF file:
+   - Upload each file:
      - `sc_certificate.pdf` as "SC Certificate"
      - `income_certificate.pdf` as "Income Proof"
      - `aadhar_card.pdf` as "Identity Proof"
+     - `beneficiary_photo.jpg` as "Photo"
 
 3. **Test AI Verification:**
    - Click "Verify with AI" button on each document
