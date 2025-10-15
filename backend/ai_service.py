@@ -24,8 +24,8 @@ if not GEMINI_API_KEY:
 
 genai.configure(api_key=GEMINI_API_KEY)
 
-# Use Gemini 1.5 Pro model for best results
-MODEL_NAME = "gemini-1.5-pro"
+# Use Gemini 2.0 Flash model for fast, cost-effective results
+MODEL_NAME = "gemini-2.0-flash-exp"
 model = genai.GenerativeModel(MODEL_NAME)
 
 logger.info(f"Gemini AI initialized with model: {MODEL_NAME}")
