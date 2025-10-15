@@ -469,6 +469,27 @@ export const aiAPI = {
     });
     return response.data;
   },
+
+  /**
+   * Detect fraud patterns for a beneficiary
+   */
+  detectFraud: async (beneficiaryId) => {
+    const response = await api.post('/ai/detect-fraud', {
+      beneficiary_id: beneficiaryId
+    });
+    return response.data;
+  },
+
+  /**
+   * Get list of fraud alerts
+   */
+  getFraudAlerts: async (alertLevel = null, limit = 50) => {
+    const params = { limit };
+    if (alertLevel) params.alert_level = alertLevel;
+    
+    const response = await api.get('/ai/fraud-alerts', { params });
+    return response.data;
+  },
 };
 
 export default api;
