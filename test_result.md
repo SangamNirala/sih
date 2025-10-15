@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Implement Phase 3: Beneficiary Management Module for PM-AJAY GIA System - Backend API endpoints for beneficiary registration, listing, update, delete, search, and verification. Frontend multi-step registration form with validation, beneficiaries list page with filters and search, and beneficiary details page with tabs."
+user_problem_statement: "Implement Phase 5: Project Management Module for PM-AJAY GIA System - Backend API endpoints for project CRUD, milestone management, and statistics. Frontend projects list page with filters, search, and statistics cards. Enable government officers to create, manage, and track GIA projects across three categories: Income Generation, Skill Development, and Infrastructure."
 
 backend:
   - task: "AI Document Verification Service"
