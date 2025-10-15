@@ -360,7 +360,7 @@ async def verify_document(
         logger.info("Calling Gemini Vision API for document analysis")
         
         # Use vision model
-        vision_model = genai.GenerativeModel('gemini-1.5-pro-latest')
+        vision_model = genai.GenerativeModel('gemini-1.5-pro')
         
         response = vision_model.generate_content(
             [prompt, document_image],
