@@ -208,12 +208,24 @@ const FraudAlerts = () => {
                 <p className="text-gray-600">Monitor beneficiaries with fraud risk indicators</p>
               </div>
             </div>
-            <button
-              onClick={fetchAlerts}
-              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
-            >
-              Refresh
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={toggleDemoData}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  showDemoData 
+                    ? 'bg-amber-600 text-white hover:bg-amber-700' 
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                {showDemoData ? '📊 Demo Data (ON)' : '📊 Demo Data (OFF)'}
+              </button>
+              <button
+                onClick={fetchAlerts}
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+              >
+                Refresh
+              </button>
+            </div>
           </div>
         </div>
 
