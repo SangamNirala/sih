@@ -27,7 +27,7 @@ from fastapi.encoders import jsonable_encoder
 logger = logging.getLogger(__name__)
 
 # Create router
-applications_router = APIRouter(prefix="/api/applications", tags=["Applications"])
+applications_router = APIRouter(prefix="/applications", tags=["Applications"])
 
 
 # =====================================================
