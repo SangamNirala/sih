@@ -47,3 +47,4 @@ uritemplate==4.2.0
 cachetools>=6.0.0
 proto-plus>=1.26.0
 protobuf>=5.26.1,<6.0.0
+reportlab>=4.4.0
