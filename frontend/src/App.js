@@ -19,6 +19,7 @@ import Beneficiaries from './pages/Beneficiaries';
 import BeneficiaryRegister from './pages/BeneficiaryRegister';
 import BeneficiaryDetails from './pages/BeneficiaryDetails';
 import Projects from './pages/Projects';
+import ProjectCreate from './pages/ProjectCreate';
 import ProjectDetails from './pages/ProjectDetails';
 import Applications from './pages/Applications';
 import Documents from './pages/Documents';
