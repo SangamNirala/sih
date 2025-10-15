@@ -25,7 +25,7 @@ if not GEMINI_API_KEY:
 genai.configure(api_key=GEMINI_API_KEY)
 
 # Use Gemini 1.5 Pro model for best results
-MODEL_NAME = "gemini-1.5-pro-latest"
+MODEL_NAME = "gemini-1.5-pro"
 model = genai.GenerativeModel(MODEL_NAME)
 
 logger.info(f"Gemini AI initialized with model: {MODEL_NAME}")
