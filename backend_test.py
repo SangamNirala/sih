@@ -12,7 +12,7 @@ from datetime import datetime, date
 from typing import Dict, Optional, List
 
 # Configuration
-BACKEND_URL = "https://doc-uploader-fix.preview.emergentagent.com/api"
+BACKEND_URL = "https://model-not-found.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 # Existing test user credentials (from review request)
