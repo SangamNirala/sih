@@ -406,29 +406,44 @@ async def get_beneficiaries_analytics(
         
         # ===== AGE DISTRIBUTION =====
         # Calculate age buckets: 18-25, 26-35, 36-45, 46-55, 56-60
-        # This requires fetching DOB and calculating age (simplified here)
-        age_dist = await beneficiaries_collection.aggregate([
-            {"$match": geo_filter},
-            {"$project": {
-                "age": {
-                    "$divide": [
-                        {"$subtract": [datetime.now(timezone.utc), "$personal_info.dob"]},
-                        31556952000  # milliseconds in a year
-                    ]
-                }
-            }},
-            {"$bucket": {
-                "groupBy": "$age",
-                "boundaries": [18, 26, 36, 46, 56, 61],
-                "default": "Other",
-                "output": {"count": {"$sum": 1}}
-            }}
-        ]).to_list(length=10)
-        
-        analytics["age_distribution"] = [
-            {"age_group": f"{item['_id']}-{item['_id']+9}", "count": item["count"]}
-            for item in age_dist if item["_id"] != "Other"
-        ]
+        # Handle both string and Date DOB formats
+        try:
+            age_dist = await beneficiaries_collection.aggregate([
+                {"$match": {**geo_filter, "personal_info.dob": {"$exists": True, "$ne": None}}},
+                {"$project": {
+                    "dob_date": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$personal_info.dob"}, "string"]},
+                            "then": {"$dateFromString": {"dateString": "$personal_info.dob", "onError": None}},
+                            "else": "$personal_info.dob"
+                        }
+                    }
+                }},
+                {"$match": {"dob_date": {"$ne": None}}},
+                {"$project": {
+                    "age": {
+                        "$divide": [
+                            {"$subtract": [datetime.now(timezone.utc), "$dob_date"]},
+                            31556952000  # milliseconds in a year
+                        ]
+                    }
+                }},
+                {"$bucket": {
+                    "groupBy": "$age",
+                    "boundaries": [18, 26, 36, 46, 56, 61],
+                    "default": "Other",
+                    "output": {"count": {"$sum": 1}}
+                }}
+            ]).to_list(length=10)
+            
+            analytics["age_distribution"] = [
+                {"age_group": f"{item['_id']}-{item['_id']+9}", "count": item["count"]}
+                for item in age_dist if item["_id"] != "Other"
+            ]
+        except Exception as e:
+            logger.warning(f"Age distribution calculation failed: {str(e)}")
+            # Return empty age distribution if calculation fails
+            analytics["age_distribution"] = []
         
         # ===== EDUCATION DISTRIBUTION =====
         education_dist = await beneficiaries_collection.aggregate([
