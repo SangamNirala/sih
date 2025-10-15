@@ -254,21 +254,57 @@ export const beneficiariesAPI = {
 // =====================================================
 
 export const projectsAPI = {
-  // Placeholder for future implementation
+  // Create project
+  create: async (projectData) => {
+    const response = await api.post('/projects', projectData);
+    return response.data;
+  },
+  
+  // List projects with filters
   list: async (params = {}) => {
     const response = await api.get('/projects', { params });
     return response.data;
   },
   
-  getById: async (id) => {
-    const response = await api.get(`/projects/${id}`);
+  // Get project by ID
+  getById: async (projectId) => {
+    const response = await api.get(`/projects/${projectId}`);
     return response.data;
   },
   
-  create: async (data) => {
-    const response = await api.post('/projects', data);
+  // Update project
+  update: async (projectId, updateData) => {
+    const response = await api.put(`/projects/${projectId}`, updateData);
     return response.data;
   },
+  
+  // Delete project
+  delete: async (projectId) => {
+    const response = await api.delete(`/projects/${projectId}`);
+    return response.data;
+  },
+  
+  // Add milestone
+  addMilestone: async (projectId, milestoneData) => {
+    const response = await api.post(`/projects/${projectId}/milestones`, milestoneData);
+    return response.data;
+  },
+  
+  // Update milestone
+  updateMilestone: async (projectId, milestoneId, updateData) => {
+    const response = await api.put(`/projects/${projectId}/milestones/${milestoneId}`, updateData);
+    return response.data;
+  },
+  
+  // Get statistics
+  getStatistics: async (state = null, district = null) => {
+    const params = {};
+    if (state) params.state = state;
+    if (district) params.district = district;
+    
+    const response = await api.get('/projects/stats/summary', { params });
+    return response.data;
+  }
 };
 
 // =====================================================
