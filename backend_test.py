@@ -1936,6 +1936,55 @@ class ComprehensiveBeneficiaryTestSuite:
         except Exception as e:
             self.log_test("Invalid Group By Handling", False, f"Exception: {str(e)}")
 
+    def create_test_data(self):
+        """Create some test data for analytics testing"""
+        print("\n=== Creating Test Data for Analytics ===")
+        
+        if not self.admin_token:
+            self.log_test("Create Test Data - No Token", False, "No admin token available")
+            return
+        
+        # Create a test beneficiary
+        beneficiary_data = {
+            "personal_info": {
+                "name": "Analytics Test User",
+                "father_name": "Test Father",
+                "dob": "1990-01-15",
+                "gender": "male",
+                "phone": "+919876543299",
+                "email": "analytics.test@example.com",
+                "address": "Test Address, Mumbai, Maharashtra"
+            },
+            "sc_category_details": {
+                "certificate_number": "MH/SC/2024/ANALYTICS",
+                "issuing_authority": "District Magistrate, Mumbai",
+                "validity": "2029-12-31"
+            },
+            "eligibility_info": {
+                "income": 80000.0,
+                "education": "12th Pass",
+                "occupation": "Daily Worker",
+                "family_size": 4
+            },
+            "state": "Maharashtra",
+            "district": "Mumbai"
+        }
+        
+        try:
+            response = self.make_request("POST", "/beneficiaries/register", 
+                                      beneficiary_data, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 201:
+                data = response.json()
+                self.test_beneficiary_id = data.get("beneficiary", {}).get("beneficiary_id")
+                self.log_test("Create Test Beneficiary", True, 
+                            f"Created test beneficiary: {self.test_beneficiary_id}")
+            else:
+                self.log_test("Create Test Beneficiary", False, 
+                            f"Failed to create beneficiary: {response.status_code}")
+        except Exception as e:
+            self.log_test("Create Test Beneficiary", False, f"Exception: {str(e)}")
+
     def run_all_tests(self):
         """Run all test suites"""
         print(f"\n{'='*80}")
@@ -1949,7 +1998,10 @@ class ComprehensiveBeneficiaryTestSuite:
             print("\n❌ CRITICAL: Could not login as admin. Stopping tests.")
             return
         
-        # Step 2: Run analytics test suites
+        # Step 2: Create test data
+        self.create_test_data()
+        
+        # Step 3: Run analytics test suites
         self.test_analytics_overview()
         self.test_analytics_beneficiaries()
         self.test_analytics_projects()
@@ -1958,7 +2010,7 @@ class ComprehensiveBeneficiaryTestSuite:
         self.test_analytics_ai_insights()
         self.test_analytics_error_handling()
         
-        # Step 3: Run AI health checks
+        # Step 4: Run AI health checks
         self.test_ai_health_check()
         self.test_ai_assess_eligibility()
         self.test_ai_reassess_beneficiary()
