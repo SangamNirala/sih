@@ -644,4 +644,67 @@ export const analyticsAPI = {
   },
 };
 
+// ====================================================
+// REPORTS APIs
+// ====================================================
+
+export const reportsAPI = {
+  /**
+   * Generate a new report
+   */
+  generate: async (reportType, format, reportName = null, filters = null) => {
+    const response = await api.post('/reports/generate', null, {
+      params: {
+        report_type: reportType,
+        format: format,
+        report_name: reportName,
+        filters: filters
+      }
+    });
+    return response.data;
+  },
+
+  /**
+   * Get available report templates
+   */
+  getTemplates: async () => {
+    const response = await api.get('/reports/templates');
+    return response.data;
+  },
+
+  /**
+   * List generated reports
+   */
+  list: async (params = {}) => {
+    const response = await api.get('/reports/list', { params });
+    return response.data;
+  },
+
+  /**
+   * Get report details by ID
+   */
+  getById: async (reportId) => {
+    const response = await api.get(`/reports/${reportId}`);
+    return response.data;
+  },
+
+  /**
+   * Download report file
+   */
+  download: async (reportId) => {
+    const response = await api.get(`/reports/${reportId}/download`, {
+      responseType: 'blob'
+    });
+    return response.data;
+  },
+
+  /**
+   * Delete a report
+   */
+  delete: async (reportId) => {
+    const response = await api.delete(`/reports/${reportId}`);
+    return response.data;
+  }
+};
+
 export default api;
