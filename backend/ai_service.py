@@ -359,8 +359,8 @@ async def verify_document(
         # Call Gemini Vision API
         logger.info("Calling Gemini Vision API for document analysis")
         
-        # Use vision model
-        vision_model = genai.GenerativeModel('gemini-1.5-pro')
+        # Use vision model - Flash supports vision capabilities
+        vision_model = genai.GenerativeModel('gemini-2.0-flash-exp')
         
         response = vision_model.generate_content(
             [prompt, document_image],
