@@ -174,7 +174,7 @@ async def get_dashboard_overview(
             "budget": {
                 "allocated": budget_data.get("total_allocated", 0),
                 "utilized": budget_data.get("total_utilized", 0),
-                "utilization_rate": round((budget_data.get("total_utilized", 0) / budget_data.get("total_allocated", 1)) * 100, 2)
+                "utilization_rate": round((budget_data.get("total_utilized", 0) / max(budget_data.get("total_allocated", 0), 1)) * 100, 2) if budget_data.get("total_allocated", 0) > 0 else 0
             }
         }
         
