@@ -590,15 +590,25 @@ async def get_projects_analytics(
             }}
         ]).to_list(length=1)
         
+        # Always include budget field
         if budget_analysis:
             ba = budget_analysis[0]
             analytics["budget"] = {
-                "total_allocated": ba["total_allocated"],
-                "total_utilized": ba["total_utilized"],
-                "remaining": ba["total_allocated"] - ba["total_utilized"],
-                "utilization_rate": round((ba["total_utilized"] / ba["total_allocated"] * 100), 2) if ba["total_allocated"] > 0 else 0,
-                "avg_project_budget": round(ba["avg_allocated"], 2),
-                "avg_project_utilization": round(ba["avg_utilized"], 2)
+                "total_allocated": ba["total_allocated"] or 0,
+                "total_utilized": ba["total_utilized"] or 0,
+                "remaining": (ba["total_allocated"] or 0) - (ba["total_utilized"] or 0),
+                "utilization_rate": round((ba["total_utilized"] / ba["total_allocated"] * 100), 2) if ba["total_allocated"] and ba["total_allocated"] > 0 else 0,
+                "avg_project_budget": round(ba["avg_allocated"], 2) if ba["avg_allocated"] else 0,
+                "avg_project_utilization": round(ba["avg_utilized"], 2) if ba["avg_utilized"] else 0
+            }
+        else:
+            analytics["budget"] = {
+                "total_allocated": 0,
+                "total_utilized": 0,
+                "remaining": 0,
+                "utilization_rate": 0,
+                "avg_project_budget": 0,
+                "avg_project_utilization": 0
             }
         
         # ===== TOP PROJECTS BY ENROLLMENT =====
