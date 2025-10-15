@@ -12,7 +12,7 @@ from datetime import datetime, date
 from typing import Dict, Optional, List
 
 # Configuration
-BACKEND_URL = "https://model-not-found.preview.emergentagent.com/api"
+BACKEND_URL = "https://career-finder-39.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 # Test user credentials - try multiple options
