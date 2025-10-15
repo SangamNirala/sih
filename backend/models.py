@@ -25,6 +25,13 @@ class ProjectStatus(str, Enum):
     ACTIVE = "active"
     COMPLETED = "completed"
     ON_HOLD = "on_hold"
+    CANCELLED = "cancelled"
+
+class MilestoneStatus(str, Enum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    MISSED = "missed"
 
 class VerificationStatus(str, Enum):
     PENDING = "pending"
