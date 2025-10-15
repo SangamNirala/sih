@@ -58,6 +58,18 @@ A sample Aadhaar card issued by the Government of India.
   - Mumbai - 400058
   - Maharashtra
 
+### 4. Beneficiary Photo
+**File:** `beneficiary_photo.jpg` (25 KB)
+
+A sample passport-style photograph for the beneficiary.
+
+**Details:**
+- **Format:** JPEG
+- **Dimensions:** 400 x 500 pixels
+- **Background:** Light blue
+- **Name on Photo:** RAJESH KUMAR SHARMA
+- **Style:** Passport/ID card style photo
+
 ## 🎯 Purpose
 
 These sample documents are designed for:
