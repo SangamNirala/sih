@@ -262,29 +262,27 @@ const Applications = () => {
             )}
           </div>
 
-          {/* Stats */}
-          {stats.by_status && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="text-sm text-gray-600">Total Applications</div>
-                <div className="text-2xl font-bold text-gray-900">{stats.total || 0}</div>
-              </div>
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="text-sm text-gray-600">Pending</div>
-                <div className="text-2xl font-bold text-orange-600">
-                  {(stats.by_status.field_verification || 0) + (stats.by_status.district_review || 0)}
-                </div>
-              </div>
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="text-sm text-gray-600">Approved</div>
-                <div className="text-2xl font-bold text-green-600">{stats.by_status.approved || 0}</div>
-              </div>
-              <div className="bg-white rounded-lg shadow p-4">
-                <div className="text-sm text-gray-600">Rejected</div>
-                <div className="text-2xl font-bold text-red-600">{stats.by_status.rejected || 0}</div>
+          {/* Stats - Always show with default 0 values */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-600">Total Applications</div>
+              <div className="text-2xl font-bold text-gray-900">{stats.total || 0}</div>
+            </div>
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-600">Pending</div>
+              <div className="text-2xl font-bold text-orange-600">
+                {(stats.by_status?.field_verification || 0) + (stats.by_status?.district_review || 0)}
               </div>
             </div>
-          )}
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-600">Approved</div>
+              <div className="text-2xl font-bold text-green-600">{stats.by_status?.approved || 0}</div>
+            </div>
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-600">Rejected</div>
+              <div className="text-2xl font-bold text-red-600">{stats.by_status?.rejected || 0}</div>
+            </div>
+          </div>
 
           {/* Controls */}
           <div className="flex items-center space-x-4">
