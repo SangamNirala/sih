@@ -489,3 +489,117 @@ async def batch_verify_documents(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Batch verification failed: {str(e)}"
         )
+
+
+
+
+@ai_router.post("/recommend-projects")
+async def recommend_projects(
+    request: Dict[str, Any],
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Get AI-powered project recommendations for a beneficiary
+    
+    Analyzes beneficiary profile and matches with suitable GIA projects based on:
+    - Skills and education
+    - Geographic location
+    - Economic needs
+    - Feasibility
+    - Project availability
+    
+    **Request Body:**
+    ```json
+    {
+      "beneficiary_id": "uuid",
+      "top_n": 10  // Optional, default 10
+    }
+    ```
+    
+    **Authentication Required:** Yes
+    
+    **Roles Allowed:** All authenticated users
+    """
+    try:
+        beneficiary_id = request.get("beneficiary_id")
+        top_n = request.get("top_n", 10)
+        
+        if not beneficiary_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="beneficiary_id is required"
+            )
+        
+        # Validate top_n
+        if not isinstance(top_n, int) or top_n < 1 or top_n > 20:
+            top_n = 10
+        
+        # Fetch beneficiary from database
+        logger.info(f"Fetching beneficiary {beneficiary_id} for project recommendations")
+        beneficiary_doc = await beneficiaries_collection.find_one({"beneficiary_id": beneficiary_id})
+        
+        if not beneficiary_doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Beneficiary not found: {beneficiary_id}"
+            )
+        
+        # Fetch available projects (active or planned)
+        logger.info("Fetching available projects for recommendations")
+        projects_cursor = projects_collection.find({
+            "status": {"$in": ["active", "planned"]}
+        })
+        available_projects = await projects_cursor.to_list(length=100)
+        
+        if not available_projects:
+            return {
+                "success": True,
+                "recommendations": [],
+                "analysis_summary": "No active or planned projects are currently available in the system.",
+                "recommendation_strategy": "Cannot provide recommendations without available projects.",
+                "risk_factors": [],
+                "support_needed": [],
+                "generated_at": None,
+                "message": "No active projects available at this time"
+            }
+        
+        # Get AI recommendations
+        logger.info(f"Generating AI recommendations for {len(available_projects)} projects")
+        recommendations = await recommend_projects_for_beneficiary(
+            beneficiary_data=beneficiary_doc,
+            available_projects=available_projects,
+            top_n=top_n
+        )
+        
+        # Log action
+        await audit_logs_collection.insert_one({
+            "user_id": current_user["user_id"],
+            "action": "AI_PROJECT_RECOMMENDATIONS",
+            "entity_type": "beneficiary",
+            "entity_id": beneficiary_id,
+            "timestamp": recommendations["generated_at"],
+            "details": {
+                "projects_analyzed": len(available_projects),
+                "recommendations_count": len(recommendations.get("recommendations", []))
+            }
+        })
+        
+        return {
+            "success": True,
+            "recommendations": recommendations.get("recommendations", []),
+            "analysis_summary": recommendations.get("analysis_summary", ""),
+            "recommendation_strategy": recommendations.get("recommendation_strategy", ""),
+            "risk_factors": recommendations.get("risk_factors", []),
+            "support_needed": recommendations.get("support_needed", []),
+            "generated_at": recommendations["generated_at"],
+            "message": f"Generated {len(recommendations.get('recommendations', []))} project recommendations"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in project recommendations endpoint: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Project recommendations failed: {str(e)}"
+        )
