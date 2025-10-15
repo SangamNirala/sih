@@ -229,6 +229,22 @@ const FraudAlerts = () => {
           </div>
         </div>
 
+        {/* Demo Data Banner */}
+        {showDemoData && (
+          <div className="bg-amber-50 border-l-4 border-amber-500 p-4 mb-6">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-amber-900">Demonstration Mode Active</h3>
+                <p className="text-sm text-amber-800 mt-1">
+                  Showing sample fraud detection cases for showcase purposes. These are realistic examples of fraud patterns 
+                  the AI system would detect during live beneficiary registration. Toggle off to view actual system data.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Filters */}
         <div className="bg-white rounded-lg shadow-md p-4 mb-6">
           <div className="flex items-center gap-4">
@@ -237,6 +253,7 @@ const FraudAlerts = () => {
               value={filterLevel}
               onChange={(e) => setFilterLevel(e.target.value)}
               className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+              disabled={showDemoData}
             >
               <option value="">All Alert Levels</option>
               <option value="CRITICAL">Critical</option>
@@ -245,8 +262,13 @@ const FraudAlerts = () => {
               <option value="LOW">Low</option>
             </select>
             <span className="text-sm text-gray-600">
-              {alerts.length} alerts found
+              {showDemoData ? demoAlerts.length : alerts.length} alerts found
             </span>
+            {showDemoData && (
+              <span className="text-xs text-amber-600 font-medium">
+                (Demo Data)
+              </span>
+            )}
           </div>
         </div>
 
