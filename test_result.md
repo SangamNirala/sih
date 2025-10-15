@@ -167,15 +167,18 @@ backend:
 
   - task: "Analytics Routes - Trends Analysis Endpoint"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/analytics_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "GET /api/analytics/trends endpoint with 3 parameters: metric (registrations/applications/approvals), period (7d/30d/90d/1y), group_by (day/week/month). Provides time-series trend analysis: 1) REGISTRATIONS METRIC - tracks beneficiary registration trend over time, groups by created_at field, 2) APPLICATIONS METRIC - tracks application submission trend, groups by submitted_at field, uses beneficiary_state and beneficiary_district for geographic filtering, 3) APPROVALS METRIC - tracks approved applications trend, filters workflow_status='approved', groups by state_approved_at field. Date formatting based on group_by: day uses '%Y-%m-%d', week uses '%Y-W%V', month uses '%Y-%m'. Uses MongoDB $dateToString aggregation operator for date bucketing. Returns array of {period, count} objects sorted chronologically. Supports up to 1000 data points per query. Respects role-based geographic filtering. Perfect for line charts showing growth/activity trends over time."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: Trends analysis endpoint working correctly for all three metrics (registrations, applications, approvals). Date grouping working for day, week, and month. Time-series data returned in chronological order. Parameter validation working (422 for invalid metric/group_by via regex). Different time periods (7d, 30d, 90d, 1y) working. Role-based filtering applied correctly. Response structure correct with metric, period, group_by, and data array."
 
   - task: "Analytics Routes - AI Insights Endpoint"
     implemented: true
