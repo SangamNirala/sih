@@ -43,7 +43,7 @@ A sample income certificate issued by the Revenue Inspector's Office, Mumbai Dis
 - **Issuing Authority:** SHRI RAMESH PATIL, Revenue Inspector
 
 ### 3. Aadhaar Card (Identity Proof)
-**File:** `aadhar_card.pdf`
+**File:** `aadhar_card.pdf` (2.4 KB)
 
 A sample Aadhaar card issued by the Government of India.
 
