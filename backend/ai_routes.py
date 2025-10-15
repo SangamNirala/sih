@@ -608,3 +608,96 @@ async def recommend_projects(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Project recommendations failed: {str(e)}"
         )
+
+
+@ai_router.post("/query")
+async def natural_language_query(
+    request: Dict[str, Any],
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Process natural language query and return results
+    
+    Allows officers to ask questions about system data in plain English.
+    AI will understand the query, generate MongoDB queries, and return
+    results with human-readable answers and visualization suggestions.
+    
+    **Request Body:**
+    ```json
+    {
+      "query": "How many beneficiaries are in Maharashtra?"
+    }
+    ```
+    
+    **Response:**
+    ```json
+    {
+      "success": true,
+      "answer": "There are 1,245 beneficiaries in Maharashtra.",
+      "data": [...],
+      "visualization_suggestion": {
+        "type": "card",
+        "title": "Beneficiaries in Maharashtra"
+      }
+    }
+    ```
+    
+    **Authentication Required:** Yes
+    
+    **Roles Allowed:** central_admin, state_officer, district_officer, field_worker
+    """
+    try:
+        query = request.get("query", "").strip()
+        
+        if not query:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Query is required"
+            )
+        
+        # Validate user role
+        allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER, UserRole.FIELD_WORKER]
+        if UserRole(current_user["role"]) not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You don't have permission to use query system"
+            )
+        
+        # Prepare user context for role-based filtering
+        user_context = {
+            "user_id": current_user["user_id"],
+            "role": current_user["role"],
+            "state": current_user.get("state"),
+            "district": current_user.get("district")
+        }
+        
+        # Process query
+        logger.info(f"Processing NLQ from user {current_user['user_id']}: {query}")
+        result = await process_natural_language_query(query, user_context)
+        
+        # Log action
+        await audit_logs_collection.insert_one({
+            "log_id": str(uuid.uuid4()),
+            "user_id": current_user["user_id"],
+            "action": "NATURAL_LANGUAGE_QUERY",
+            "entity_type": "system",
+            "entity_id": "nlq",
+            "timestamp": result["processed_at"],
+            "details": {
+                "query": query,
+                "collection": result.get("collection"),
+                "query_type": result.get("query_type"),
+                "result_count": result.get("data_count", 0)
+            }
+        })
+        
+        return result
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in natural language query endpoint: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Query processing failed: {str(e)}"
+        )
