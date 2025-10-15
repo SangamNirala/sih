@@ -353,16 +353,37 @@ const Projects = () => {
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Projects</h1>
             <p className="text-gray-600">Manage GIA projects across India</p>
+            {demoMode && (
+              <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">
+                <span className="w-2 h-2 bg-purple-600 rounded-full animate-pulse"></span>
+                Demo Mode - Showing 12 sample projects
+              </div>
+            )}
           </div>
-          {canCreateProject() && (
+          <div className="flex items-center gap-3">
+            {/* Demo Data Toggle */}
             <button
-              onClick={() => navigate('/projects/create')}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+              onClick={toggleDemoMode}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+                demoMode
+                  ? 'bg-purple-600 text-white hover:bg-purple-700'
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+              }`}
             >
-              <Plus className="w-5 h-5" />
-              Create Project
+              <BarChart3 className="w-4 h-4" />
+              📊 Demo Data
             </button>
-          )}
+
+            {canCreateProject() && (
+              <button
+                onClick={() => navigate('/projects/create')}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+              >
+                <Plus className="w-5 h-5" />
+                Create Project
+              </button>
+            )}
+          </div>
         </div>
         
         {stats && (
