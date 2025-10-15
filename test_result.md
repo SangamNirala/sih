@@ -501,6 +501,33 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "UPDATED: Added recommendProjects(beneficiaryId, topN) method to aiAPI. Calls POST /api/ai/recommend-projects endpoint with beneficiary_id and top_n parameters. Returns recommendations array, analysis_summary, recommendation_strategy, risk_factors, support_needed, and generated_at timestamp."
+      - working: "NA"
+        agent: "main"
+        comment: "PHASE 4 AI FEATURE 4 - Added processQuery(query) method to aiAPI. Calls POST /api/ai/query endpoint with natural language query string. Returns full response with answer, data, visualization_suggestion, query_type, collection, and mongodb_query details for debugging."
+  
+  - task: "AI Natural Language Query Service"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/ai_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "PHASE 4 AI FEATURE 4 COMPLETE: Natural Language Query System. Added DATABASE_SCHEMA constant with complete schema for 5 collections (beneficiaries, projects, applications, documents, users). Implemented process_natural_language_query() function with comprehensive AI prompt engineering. Uses Gemini 2.0 Flash to: 1) Understand user query intent, 2) Identify target collection, 3) Generate MongoDB query/aggregation pipeline, 4) Apply role-based filters (state_officer sees only their state, district_officer sees only district), 5) Execute query on database, 6) Format human-readable answer with placeholders, 7) Suggest appropriate visualization (card/table/bar/pie/line/map). Handles count, list, aggregate, and cross-collection queries. Temperature 0.2 for consistent query generation. Includes comprehensive examples in prompt."
+  
+  - task: "AI Natural Language Query Endpoint"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/ai_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/ai/query endpoint created. Accepts query string in request body. Validates user role (only central_admin, state_officer, district_officer, field_worker allowed). Prepares user_context with role, state, district for automatic geographic filtering. Calls process_natural_language_query() AI service. Logs action to audit_logs_collection with query details, collection, query_type, and result count. Returns complete result with success flag, answer, data, visualization_suggestion, query details, and processed timestamp. Includes proper error handling for missing query and AI failures."
 
   - task: "ProjectRecommendationsTab Component"
     implemented: true
