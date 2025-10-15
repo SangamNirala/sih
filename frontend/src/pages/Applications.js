@@ -227,11 +227,77 @@ const Applications = () => {
         score: 84,
         reasoning: 'Technical aptitude, market demand, scalable business model'
       }
+    },
+    {
+      application_id: 'APP-DEMO-012',
+      beneficiary_id: 'BEN-2024-012',
+      beneficiary_name: 'Rajesh Malhotra',
+      beneficiary_phone: '+91-9876543221',
+      beneficiary_state: 'Haryana',
+      beneficiary_district: 'Gurgaon',
+      project_id: 'PROJ-2024-012',
+      project_name: 'Real Estate Investment',
+      project_category: 'Income Generation',
+      workflow_status: 'rejected',
+      submitted_at: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(), // 8 days ago
+      last_updated: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: false,
+        score: 35,
+        reasoning: 'Income exceeds eligibility threshold (₹450,000), project not aligned with SC welfare objectives'
+      },
+      rejection_reason: 'Applicant income (₹450,000) exceeds maximum eligibility limit of ₹300,000. Project category does not align with SC community development objectives.',
+      rejected_by: 'District Officer',
+      rejected_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    {
+      application_id: 'APP-DEMO-013',
+      beneficiary_id: 'BEN-2024-013',
+      beneficiary_name: 'Nikhil Sharma',
+      beneficiary_phone: '+91-9876543222',
+      beneficiary_state: 'Punjab',
+      beneficiary_district: 'Ludhiana',
+      project_id: 'PROJ-2024-013',
+      project_name: 'Luxury Boutique Store',
+      project_category: 'Income Generation',
+      workflow_status: 'rejected',
+      submitted_at: new Date(Date.now() - 11 * 24 * 60 * 60 * 1000).toISOString(), // 11 days ago
+      last_updated: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: false,
+        score: 28,
+        reasoning: 'High-risk luxury business model, insufficient relevant experience, unrealistic financial projections'
+      },
+      rejection_reason: 'Business plan lacks feasibility for target demographic. Project requires significant capital investment beyond program scope. Applicant has insufficient retail experience.',
+      rejected_by: 'State Officer',
+      rejected_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    {
+      application_id: 'APP-DEMO-014',
+      beneficiary_id: 'BEN-2024-014',
+      beneficiary_name: 'Pooja Reddy',
+      beneficiary_phone: '+91-9876543223',
+      beneficiary_state: 'Telangana',
+      beneficiary_district: 'Hyderabad',
+      project_id: 'PROJ-2024-014',
+      project_name: 'Import-Export Business',
+      project_category: 'Income Generation',
+      workflow_status: 'rejected',
+      submitted_at: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(), // 14 days ago
+      last_updated: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
+      ai_screening_result: {
+        eligible: false,
+        score: 42,
+        reasoning: 'Complex regulatory requirements, insufficient documented credentials, high capital requirements'
+      },
+      rejection_reason: 'Missing required documentation: Import-Export license, business registration, and tax compliance certificates. Project complexity exceeds program support capacity.',
+      rejected_by: 'District Officer',
+      rejected_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
     }
   ];
 
   const demoStats = {
-    total: 11,
+    total: 14,
     by_status: {
       submitted: 1,
       ai_eligible: 2,
@@ -239,7 +305,7 @@ const Applications = () => {
       district_review: 2,
       state_approval: 2,
       approved: 2,
-      rejected: 0
+      rejected: 3
     }
   };
 
