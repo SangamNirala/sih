@@ -43,7 +43,8 @@ const Applications = () => {
       setApplications(response.applications || []);
     } catch (error) {
       console.error('Error fetching applications:', error);
-      alert('Failed to load applications');
+      // Don't show alert popup - just set empty array and show empty state
+      setApplications([]);
     } finally {
       setLoading(false);
     }
@@ -55,6 +56,7 @@ const Applications = () => {
       setStats(response);
     } catch (error) {
       console.error('Error fetching stats:', error);
+      // Silently handle error - stats will show default values (0)
     }
   };
 
