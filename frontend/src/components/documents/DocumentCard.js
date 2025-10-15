@@ -1,7 +1,7 @@
 import React from 'react';
-import { FileText, Download, Eye, Trash2, CheckCircle, AlertCircle, Clock } from 'lucide-react';
+import { FileText, Download, Eye, Trash2, CheckCircle, AlertCircle, Clock, Shield } from 'lucide-react';
 
-const DocumentCard = ({ document, onPreview, onDownload, onDelete, onVerify, canVerify }) => {
+const DocumentCard = ({ document, onPreview, onDownload, onDelete, onVerify, onAIVerify, canVerify, verifying }) => {
   // Get status badge color
   const getStatusBadge = (status) => {
     const badges = {
