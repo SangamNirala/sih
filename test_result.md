@@ -138,6 +138,30 @@ backend:
         agent: "testing"
         comment: "TESTED: AI endpoints working correctly. GET /api/ai/health returns healthy status with gemini-2.0-flash-exp model. POST /api/ai/assess-eligibility successfully processes beneficiary data and returns AI assessment with score, eligibility status, and reasoning using Gemini 2.0 Flash model. POST /api/ai/reassess/{beneficiary_id} works but has minor audit log database issue (E11000 duplicate key) - this is a backend database schema issue, not an AI functionality problem. Core AI assessment functionality fully operational with no 404 model errors."
 
+  - task: "AI Project Recommendations Service"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/ai_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "PHASE 4 AI FEATURE 3 COMPLETE: Smart Project Recommendations Engine. Added recommend_projects_for_beneficiary() function to ai_service.py with comprehensive AI matching logic. Added helper functions: format_beneficiary_profile_for_recommendations() formats beneficiary data (personal, education, skills, location, income, AI score) and format_projects_for_recommendations() formats available projects (name, category, description, location, budget, status, enrollment). AI prompt analyzes 6 matching criteria: 1) Geographic Compatibility (20 pts), 2) Skills & Education Match (25 pts), 3) Economic Impact Potential (20 pts), 4) Feasibility (15 pts), 5) Category Appropriateness (10 pts), 6) Project Availability (10 pts). Returns top 5-10 projects with match scores (50-100 range), detailed reasoning, expected outcomes, compatibility breakdown, implementation considerations, and alternatives. Uses Gemini 2.0 Flash model with temperature 0.4 for balanced recommendations."
+
+  - task: "AI Project Recommendations Endpoint"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/ai_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/ai/recommend-projects endpoint created. Accepts beneficiary_id and optional top_n (default 10, max 20). Fetches beneficiary data from database, retrieves active/planned projects from projects_collection, calls recommend_projects_for_beneficiary() AI service, logs action to audit_logs, returns recommendations with analysis_summary, recommendation_strategy, risk_factors, and support_needed. Includes proper error handling for missing beneficiary, no projects available, and AI failures. Handles empty projects case gracefully with informative message."
+
   - task: "Document Model Update"
     implemented: true
     working: "NA"
