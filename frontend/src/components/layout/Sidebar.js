@@ -63,6 +63,12 @@ const Sidebar = () => {
       roles: ['central_admin', 'state_officer', 'district_officer'],
     },
     {
+      title: 'AI Query',
+      path: '/ai-query',
+      icon: Sparkles,
+      roles: ['central_admin', 'state_officer', 'district_officer', 'field_worker'],
+    },
+    {
       title: 'Reports',
       path: '/reports',
       icon: FileSpreadsheet,
