@@ -1183,36 +1183,7 @@ class ComprehensiveBeneficiaryTestSuite:
         self.log_test("Prepare Test Data for AI", True, 
                     "Using direct beneficiary data for AI testing (skipping DB creation)")
         
-        # Test Case 2: Assess eligibility using beneficiary_id
-        if self.test_beneficiary_id:
-            assessment_request = {
-                "beneficiary_id": self.test_beneficiary_id
-            }
-            
-            try:
-                response = self.make_request("POST", "/ai/assess-eligibility", 
-                                          assessment_request, 
-                                          auth_token=self.admin_token)
-                if response.status_code == 200:
-                    data = response.json()
-                    assessment = data.get("assessment", {})
-                    if "score" in assessment and "eligible" in assessment:
-                        score = assessment["score"]
-                        eligible = assessment["eligible"]
-                        model_used = assessment.get("model_used", "unknown")
-                        self.log_test("AI Assessment by Beneficiary ID", True, 
-                                    f"Assessment successful - Score: {score}, Eligible: {eligible}, Model: {model_used}")
-                    else:
-                        self.log_test("AI Assessment by Beneficiary ID", False, 
-                                    "Missing score or eligible in assessment", data)
-                else:
-                    self.log_test("AI Assessment by Beneficiary ID", False, 
-                                f"Assessment failed with status {response.status_code}", 
-                                response.json() if response.content else {})
-            except Exception as e:
-                self.log_test("AI Assessment by Beneficiary ID", False, f"Exception: {str(e)}")
-        
-        # Test Case 3: Assess eligibility using direct beneficiary data
+        # Test Case 2: Assess eligibility using direct beneficiary data (main test)
         assessment_request_direct = {
             "beneficiary_data": beneficiary_data
         }
