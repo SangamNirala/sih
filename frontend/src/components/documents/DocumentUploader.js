@@ -133,11 +133,34 @@ const DocumentUploader = ({ onUpload, beneficiaryId, documentType }) => {
           [fileData.id]: { success: true, data: result }
         }));
       } catch (error) {
+        console.error('Upload error:', error);
+        let errorMessage = 'Upload failed';
+        
+        // Handle different error formats
+        if (error.response?.data?.detail) {
+          const detail = error.response.data.detail;
+          // If detail is an array of validation errors
+          if (Array.isArray(detail)) {
+            errorMessage = detail.map(err => {
+              if (typeof err === 'object' && err.msg) {
+                return `${err.loc?.join('.')} : ${err.msg}`;
+              }
+              return String(err);
+            }).join('; ');
+          } else if (typeof detail === 'string') {
+            errorMessage = detail;
+          } else if (typeof detail === 'object') {
+            errorMessage = JSON.stringify(detail);
+          }
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
         setUploadResults(prev => ({
           ...prev,
           [fileData.id]: { 
             success: false, 
-            error: error.response?.data?.detail || error.message 
+            error: errorMessage
           }
         }));
       }
