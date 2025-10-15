@@ -453,8 +453,27 @@ const Analytics = () => {
             <p className="text-gray-600">
               Real-time insights and performance metrics for {user?.role?.replace('_', ' ')}
             </p>
+            {demoMode && (
+              <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">
+                <span className="w-2 h-2 bg-purple-600 rounded-full animate-pulse"></span>
+                Demo Mode - Showing sample data for showcase
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-3">
+            {/* Demo Data Toggle */}
+            <button
+              onClick={toggleDemoMode}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+                demoMode
+                  ? 'bg-purple-600 text-white hover:bg-purple-700'
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              📊 Demo Data
+            </button>
+
             {/* Period Filter */}
             <div className="flex bg-white rounded-lg shadow-sm border border-gray-200">
               {['7d', '30d', '90d', '1y'].map((p) => (
