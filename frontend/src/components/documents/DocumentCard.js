@@ -115,7 +115,7 @@ const DocumentCard = ({ document, onPreview, onDownload, onDelete, onVerify, onA
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between space-x-2">
+        <div className="flex flex-col space-y-2">
           <div className="flex space-x-2">
             {/* Preview */}
             <button
@@ -155,6 +155,19 @@ const DocumentCard = ({ document, onPreview, onDownload, onDelete, onVerify, onA
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
+          
+          {/* AI Verify Button */}
+          {canVerify && onAIVerify && document.ai_verification_status !== 'verified' && (
+            <button
+              onClick={() => onAIVerify(document)}
+              disabled={verifying}
+              className="w-full px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center transition-colors"
+              title="Verify with AI"
+            >
+              <Shield className="w-3 h-3 mr-1" />
+              {verifying ? 'Verifying...' : 'Verify with AI'}
+            </button>
+          )}
         </div>
       </div>
     </div>
