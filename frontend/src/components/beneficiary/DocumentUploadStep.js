@@ -182,7 +182,24 @@ const DocumentUploadStep = ({ formData, setFormData, errors, setErrors }) => {
             {hasError && (
               <div className="mt-2 flex items-start space-x-2">
                 <AlertCircle className="h-4 w-4 text-red-500 mt-0.5" />
-                <p className="text-sm text-red-600">{errors[docType.key]}</p>
+                <p className="text-sm text-red-600">
+                  {(() => {
+                    const errorValue = errors[docType.key];
+                    // Safely convert error to string for display
+                    if (typeof errorValue === 'string') {
+                      return errorValue;
+                    } else if (typeof errorValue === 'object' && errorValue !== null) {
+                      // Handle Pydantic validation error objects
+                      if (errorValue.msg) {
+                        return errorValue.msg;
+                      }
+                      // Fallback to JSON stringification
+                      return JSON.stringify(errorValue);
+                    }
+                    // Fallback for other types
+                    return String(errorValue);
+                  })()}
+                </p>
               </div>
             )}
           </div>
