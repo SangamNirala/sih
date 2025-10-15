@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Dict, Optional, List
 
 # Configuration
-BACKEND_URL = "https://fraud-detection-2.preview.emergentagent.com/api"
+BACKEND_URL = "https://gia-project-mgmt.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 class NLQTestSuite:
