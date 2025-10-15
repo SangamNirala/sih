@@ -230,6 +230,9 @@ api_router.include_router(projects_router)
 # Include applications router
 api_router.include_router(applications_router)
 
+# Include analytics router
+api_router.include_router(analytics_router)
+
 # Then include api_router in the main app
 app.include_router(api_router)
 
