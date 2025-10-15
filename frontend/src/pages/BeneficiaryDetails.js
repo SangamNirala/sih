@@ -8,7 +8,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, User, FileText, Briefcase, Upload, History, 
   Edit, CheckCircle, XCircle, MapPin, Phone, Mail, Calendar,
-  RefreshCw, Shield
+  RefreshCw, Shield, Lightbulb
 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { useAuth } from '../contexts/AuthContext';
