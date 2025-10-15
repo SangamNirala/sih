@@ -135,6 +135,16 @@ function App() {
             }
           />
 
+          {/* Fraud Alerts Route */}
+          <Route
+            path="/fraud-alerts"
+            element={
+              <ProtectedRoute roles={['central_admin', 'state_officer', 'district_officer']}>
+                <FraudAlerts />
+              </ProtectedRoute>
+            }
+          />
+
           {/* Reports Route */}
           <Route
             path="/reports"
