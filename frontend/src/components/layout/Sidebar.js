@@ -11,6 +11,7 @@ import {
   Users,
   FolderKanban,
   FileText,
+  FileCheck,
   Upload,
   BarChart3,
   FileSpreadsheet,
