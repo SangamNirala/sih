@@ -46,9 +46,15 @@ const Documents = () => {
   // Modal state
   const [previewDocument, setPreviewDocument] = useState(null);
   const [verifyDocument, setVerifyDocument] = useState(null);
+  
+  // AI Verification state
+  const [selectedDocument, setSelectedDocument] = useState(null);
+  const [verification, setVerification] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
 
   // Check if user can verify documents
-  const canVerify = ['central_admin', 'state_officer', 'district_officer'].includes(user?.role);
+  const canVerify = ['central_admin', 'state_officer', 'district_officer', 'field_worker'].includes(user?.role);
 
   // Fetch beneficiaries for dropdown
   useEffect(() => {
