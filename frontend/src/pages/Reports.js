@@ -203,9 +203,10 @@ const Reports = () => {
       }
     } catch (error) {
       console.error('Error fetching data:', error);
-      // On error, show demo data for showcase
+      // Show empty state on error when not in demo mode
       if (!demoMode) {
-        setDemoMode(true);
+        setTemplates([]);
+        setReports([]);
       }
     } finally {
       setLoading(false);
