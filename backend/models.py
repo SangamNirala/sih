@@ -404,55 +404,117 @@ class ProjectResponse(BaseModel):
 # 4. APPLICATIONS COLLECTION
 # =====================================================
 
-class Comment(BaseModel):
+class ApplicationComment(BaseModel):
+    """Comment on an application"""
     comment_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
     user_name: str
+    user_role: str
     comment: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
+
+class StatusHistoryEntry(BaseModel):
+    """Track status changes"""
+    status: WorkflowStatus
+    changed_by: str
+    changed_by_name: str
+    changed_by_role: str
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    notes: Optional[str] = None
+
+
+class AIScreeningResult(BaseModel):
+    """AI screening results"""
+    eligible: bool
+    score: float
+    reasoning: str
+    flags: List[str] = []
+    recommendations: List[str] = []
+    screened_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class Application(BaseModel):
+    """Application for a GIA project"""
     application_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     beneficiary_id: str
+    beneficiary_name: str
+    beneficiary_phone: str
+    beneficiary_state: str
+    beneficiary_district: str
+    
     project_id: str
-    application_date: datetime = Field(default_factory=datetime.utcnow)
-    ai_screening_result: Optional[str] = None  # "eligible" or "not_eligible"
-    ai_recommendations: Optional[str] = None
+    project_name: str
+    project_category: str
+    
     workflow_status: WorkflowStatus = WorkflowStatus.SUBMITTED
-    comments: List[Comment] = []
-    approved_by: Optional[str] = None  # User ID
-    approved_at: Optional[datetime] = None
+    
+    # AI Screening
+    ai_screening_result: Optional[AIScreeningResult] = None
+    ai_screening_completed: bool = False
+    
+    # Field Verification
+    field_verification_notes: Optional[str] = None
+    field_verified_by: Optional[str] = None
+    field_verified_at: Optional[datetime] = None
+    
+    # District Review
+    district_review_notes: Optional[str] = None
+    district_reviewed_by: Optional[str] = None
+    district_reviewed_at: Optional[datetime] = None
+    
+    # State Approval
+    state_approval_notes: Optional[str] = None
+    state_approved_by: Optional[str] = None
+    state_approved_at: Optional[datetime] = None
+    
+    # Rejection
     rejection_reason: Optional[str] = None
-
+    rejected_by: Optional[str] = None
+    rejected_at: Optional[datetime] = None
+    
+    # Comments thread
+    comments: List[ApplicationComment] = []
+    
+    # Status history
+    status_history: List[StatusHistoryEntry] = []
+    
+    # Metadata
+    submitted_by: str
+    submitted_at: datetime = Field(default_factory=datetime.utcnow)
+    last_updated: datetime = Field(default_factory=datetime.utcnow)
+    
+    # Enrollment
+    enrolled_at: Optional[datetime] = None
+    
     class Config:
-        json_schema_extra = {
-            "example": {
-                "beneficiary_id": "uuid-beneficiary-123",
-                "project_id": "uuid-project-456"
-            }
+        json_encoders = {
+            datetime: lambda v: v.isoformat() if v else None
         }
 
+
 class ApplicationCreate(BaseModel):
+    """Request model for creating application"""
     beneficiary_id: str
     project_id: str
+    additional_notes: Optional[str] = None
+
+
+class ApplicationUpdate(BaseModel):
+    """Request model for updating application status"""
+    workflow_status: WorkflowStatus
+    notes: Optional[str] = None
+
+
+class CommentCreate(BaseModel):
+    """Request model for adding comment"""
+    comment: str
+
 
 class ApplicationResponse(BaseModel):
-    application_id: str
-    beneficiary_id: str
-    project_id: str
-    application_date: datetime
-    ai_screening_result: Optional[str]
-    ai_recommendations: Optional[str]
-    workflow_status: WorkflowStatus
-    comments: List[Comment]
-    approved_by: Optional[str]
-    approved_at: Optional[datetime]
-    rejection_reason: Optional[str]
-
-class ApplicationStatusUpdate(BaseModel):
-    workflow_status: WorkflowStatus
-    comment: Optional[str] = None
-    rejection_reason: Optional[str] = None
+    """Response model for application"""
+    # Include all fields from Application
+    pass  # Will serialize Application directly
 
 # =====================================================
 # 5. DOCUMENTS COLLECTION
