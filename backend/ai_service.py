@@ -1360,6 +1360,530 @@ Query: "Show me skill development projects with low enrollment"
         raise Exception(f"Query processing failed: {str(e)}")
 
 
+def calculate_similarity_score(str1: str, str2: str) -> float:
+    """
+    Calculate similarity between two strings using Levenshtein distance
+    
+    Args:
+        str1: First string
+        str2: Second string
+    
+    Returns:
+        Similarity score (0-100), 100 being identical
+    """
+    if not str1 or not str2:
+        return 0.0
+    
+    # Normalize strings
+    s1 = str1.lower().strip()
+    s2 = str2.lower().strip()
+    
+    if s1 == s2:
+        return 100.0
+    
+    # Calculate Levenshtein distance
+    def levenshtein_distance(s1, s2):
+        if len(s1) < len(s2):
+            return levenshtein_distance(s2, s1)
+        if len(s2) == 0:
+            return len(s1)
+        
+        previous_row = range(len(s2) + 1)
+        for i, c1 in enumerate(s1):
+            current_row = [i + 1]
+            for j, c2 in enumerate(s2):
+                insertions = previous_row[j + 1] + 1
+                deletions = current_row[j] + 1
+                substitutions = previous_row[j] + (c1 != c2)
+                current_row.append(min(insertions, deletions, substitutions))
+            previous_row = current_row
+        
+        return previous_row[-1]
+    
+    distance = levenshtein_distance(s1, s2)
+    max_length = max(len(s1), len(s2))
+    
+    # Convert distance to similarity percentage
+    similarity = ((max_length - distance) / max_length) * 100
+    return round(similarity, 2)
+
+
+def normalize_phone(phone: str) -> str:
+    """
+    Normalize phone number by removing special characters
+    
+    Args:
+        phone: Phone number string
+    
+    Returns:
+        Normalized phone number (digits only)
+    """
+    if not phone:
+        return ""
+    # Remove +, -, spaces, parentheses
+    import re
+    return re.sub(r'[^\d]', '', phone)
+
+
+async def detect_fraud_patterns(
+    beneficiary_id: str,
+    beneficiary_data: Dict[str, Any]
+) -> Dict[str, Any]:
+    """
+    Detect fraud patterns and suspicious activities for a beneficiary
+    
+    Uses combination of database pattern matching and AI analysis to identify:
+    - Duplicate registrations (same person, different IDs)
+    - Fake documents
+    - Suspicious data patterns
+    - High-risk indicators
+    
+    Args:
+        beneficiary_id: UUID of beneficiary to check
+        beneficiary_data: Complete beneficiary profile
+    
+    Returns:
+        Dictionary containing:
+        - fraud_risk_score: Overall risk score (0-100)
+        - alert_level: LOW/MEDIUM/HIGH/CRITICAL
+        - flags: List of specific fraud indicators
+        - similar_records: List of potentially duplicate beneficiaries
+        - document_issues: Document verification problems
+        - pattern_analysis: Suspicious patterns detected
+        - recommendation: What action to take
+        - checked_at: Timestamp
+    """
+    try:
+        logger.info(f"Starting fraud detection for beneficiary {beneficiary_id}")
+        
+        from database import beneficiaries_collection, documents_collection, applications_collection
+        
+        # Extract beneficiary details
+        personal = beneficiary_data.get("personal_info", {})
+        sc_details = beneficiary_data.get("sc_category_details", {})
+        
+        name = personal.get("name", "")
+        phone = normalize_phone(personal.get("phone", ""))
+        email = personal.get("email", "")
+        certificate_number = sc_details.get("certificate_number", "")
+        state = beneficiary_data.get("state", "")
+        district = beneficiary_data.get("district", "")
+        address = personal.get("address", "")
+        
+        # Initialize fraud detection results
+        fraud_flags = []
+        similar_records = []
+        risk_score = 0
+        
+        # ==========================================
+        # PATTERN 1: Exact Duplicate SC Certificate
+        # ==========================================
+        if certificate_number:
+            duplicate_cert_cursor = beneficiaries_collection.find({
+                "sc_category_details.certificate_number": certificate_number,
+                "beneficiary_id": {"$ne": beneficiary_id}
+            })
+            duplicate_certs = await duplicate_cert_cursor.to_list(length=100)
+            
+            if duplicate_certs:
+                risk_score += 60
+                fraud_flags.append({
+                    "severity": "CRITICAL",
+                    "category": "duplicate_certificate",
+                    "message": f"SC Certificate {certificate_number} is already used by {len(duplicate_certs)} other beneficiary(ies)",
+                    "details": f"Duplicate certificate indicates potential identity theft or fraudulent registration"
+                })
+                
+                for dup in duplicate_certs:
+                    similar_records.append({
+                        "beneficiary_id": dup.get("beneficiary_id"),
+                        "name": dup.get("personal_info", {}).get("name"),
+                        "match_type": "duplicate_certificate",
+                        "match_score": 100,
+                        "details": f"Same SC certificate: {certificate_number}"
+                    })
+        
+        # ==========================================
+        # PATTERN 2: Duplicate Phone Number
+        # ==========================================
+        if phone:
+            duplicate_phone_cursor = beneficiaries_collection.find({
+                "personal_info.phone": {"$regex": phone[-10:] if len(phone) >= 10 else phone, "$options": "i"},
+                "beneficiary_id": {"$ne": beneficiary_id}
+            })
+            duplicate_phones = await duplicate_phone_cursor.to_list(length=100)
+            
+            if len(duplicate_phones) >= 3:
+                risk_score += 40
+                fraud_flags.append({
+                    "severity": "HIGH",
+                    "category": "duplicate_phone",
+                    "message": f"Phone number used by {len(duplicate_phones)} other beneficiaries",
+                    "details": "Multiple beneficiaries sharing same phone is highly suspicious"
+                })
+            elif len(duplicate_phones) > 0:
+                risk_score += 20
+                fraud_flags.append({
+                    "severity": "MEDIUM",
+                    "category": "duplicate_phone",
+                    "message": f"Phone number shared with {len(duplicate_phones)} other beneficiary(ies)",
+                    "details": "Could be family members or fraudulent registration"
+                })
+                
+                for dup in duplicate_phones[:5]:  # Top 5
+                    similar_records.append({
+                        "beneficiary_id": dup.get("beneficiary_id"),
+                        "name": dup.get("personal_info", {}).get("name"),
+                        "match_type": "duplicate_phone",
+                        "match_score": 90,
+                        "details": f"Same phone: {phone}"
+                    })
+        
+        # ==========================================
+        # PATTERN 3: Duplicate Email
+        # ==========================================
+        if email:
+            duplicate_email_cursor = beneficiaries_collection.find({
+                "personal_info.email": email,
+                "beneficiary_id": {"$ne": beneficiary_id}
+            })
+            duplicate_emails = await duplicate_email_cursor.to_list(length=100)
+            
+            if len(duplicate_emails) >= 2:
+                risk_score += 30
+                fraud_flags.append({
+                    "severity": "HIGH",
+                    "category": "duplicate_email",
+                    "message": f"Email used by {len(duplicate_emails)} other beneficiaries",
+                    "details": "Multiple registrations with same email address"
+                })
+                
+                for dup in duplicate_emails[:5]:
+                    similar_records.append({
+                        "beneficiary_id": dup.get("beneficiary_id"),
+                        "name": dup.get("personal_info", {}).get("name"),
+                        "match_type": "duplicate_email",
+                        "match_score": 85,
+                        "details": f"Same email: {email}"
+                    })
+        
+        # ==========================================
+        # PATTERN 4: Similar Names (Fuzzy Matching)
+        # ==========================================
+        if name and district:
+            # Find beneficiaries in same district with similar names
+            similar_name_cursor = beneficiaries_collection.find({
+                "district": district,
+                "beneficiary_id": {"$ne": beneficiary_id}
+            })
+            similar_name_candidates = await similar_name_cursor.to_list(length=500)
+            
+            for candidate in similar_name_candidates:
+                candidate_name = candidate.get("personal_info", {}).get("name", "")
+                similarity = calculate_similarity_score(name, candidate_name)
+                
+                if similarity >= 90:  # 90% or more similar
+                    risk_score += 25
+                    fraud_flags.append({
+                        "severity": "HIGH",
+                        "category": "similar_name",
+                        "message": f"Very similar name found: '{candidate_name}' ({similarity}% match)",
+                        "details": "Possible duplicate registration with slight spelling variation"
+                    })
+                    
+                    similar_records.append({
+                        "beneficiary_id": candidate.get("beneficiary_id"),
+                        "name": candidate_name,
+                        "match_type": "similar_name",
+                        "match_score": similarity,
+                        "details": f"Name similarity: {similarity}% in same district"
+                    })
+                    
+                    # Only flag once for similar names
+                    break
+        
+        # ==========================================
+        # PATTERN 5: Same Address (Multiple Beneficiaries)
+        # ==========================================
+        if address and len(address) > 50:
+            # Normalize address for comparison
+            same_address_cursor = beneficiaries_collection.find({
+                "personal_info.address": {"$regex": address[:50], "$options": "i"},  # First 50 chars
+                "beneficiary_id": {"$ne": beneficiary_id}
+            })
+            same_address_beneficiaries = await same_address_cursor.to_list(length=100)
+            
+            if len(same_address_beneficiaries) >= 5:
+                risk_score += 25
+                fraud_flags.append({
+                    "severity": "MEDIUM",
+                    "category": "same_address",
+                    "message": f"{len(same_address_beneficiaries)} beneficiaries registered at same address",
+                    "details": "Unusual to have many beneficiaries from exact same address"
+                })
+        
+        # ==========================================
+        # PATTERN 6: Document Fraud Indicators
+        # ==========================================
+        documents_cursor = documents_collection.find({
+            "beneficiary_id": beneficiary_id
+        })
+        beneficiary_documents = await documents_cursor.to_list(length=100)
+        
+        flagged_documents = []
+        for doc in beneficiary_documents:
+            ai_verification = doc.get("ai_verification_details", {})
+            fraud_indicators = ai_verification.get("fraud_indicators", [])
+            
+            if fraud_indicators:
+                risk_score += 15
+                flagged_documents.append({
+                    "document_type": doc.get("document_type"),
+                    "fraud_indicators": fraud_indicators,
+                    "confidence_score": ai_verification.get("confidence_score", 0)
+                })
+        
+        if flagged_documents:
+            fraud_flags.append({
+                "severity": "HIGH",
+                "category": "document_fraud",
+                "message": f"{len(flagged_documents)} document(s) flagged with fraud indicators",
+                "details": "AI document verification detected suspicious documents"
+            })
+        
+        # ==========================================
+        # PATTERN 7: Suspicious Income Patterns
+        # ==========================================
+        income = beneficiary_data.get("eligibility_info", {}).get("income", 0)
+        
+        # Check if income is suspiciously just below threshold
+        if 290000 <= income <= 299999:
+            risk_score += 10
+            fraud_flags.append({
+                "severity": "LOW",
+                "category": "suspicious_income",
+                "message": f"Income (₹{income:,}) suspiciously close to ₹3L threshold",
+                "details": "Many fraudulent applications report income just below eligibility limit"
+            })
+        
+        # ==========================================
+        # PATTERN 8: Unverified Status with Applications
+        # ==========================================
+        if beneficiary_data.get("verification_status") == "pending_verification":
+            # Check if beneficiary has applied to projects before verification
+            applications_cursor = applications_collection.find({
+                "beneficiary_id": beneficiary_id
+            })
+            applications = await applications_cursor.to_list(length=100)
+            
+            if len(applications) > 0:
+                risk_score += 15
+                fraud_flags.append({
+                    "severity": "MEDIUM",
+                    "category": "unverified_applications",
+                    "message": f"{len(applications)} application(s) submitted before verification",
+                    "details": "Suspicious to apply before identity verification is complete"
+                })
+        
+        # ==========================================
+        # CAP RISK SCORE AT 100
+        # ==========================================
+        risk_score = min(risk_score, 100)
+        
+        # ==========================================
+        # DETERMINE ALERT LEVEL
+        # ==========================================
+        if risk_score >= 80:
+            alert_level = "CRITICAL"
+        elif risk_score >= 60:
+            alert_level = "HIGH"
+        elif risk_score >= 40:
+            alert_level = "MEDIUM"
+        else:
+            alert_level = "LOW"
+        
+        # ==========================================
+        # USE AI FOR INTELLIGENT ANALYSIS
+        # ==========================================
+        
+        # Prepare data for AI analysis
+        analysis_context = f"""
+FRAUD DETECTION ANALYSIS FOR BENEFICIARY:
+
+Beneficiary ID: {beneficiary_id}
+Name: {name}
+District: {district}, {state}
+Phone: {phone}
+Email: {email}
+SC Certificate: {certificate_number}
+Income: ₹{income:,}
+Verification Status: {beneficiary_data.get('verification_status')}
+
+DATABASE PATTERN MATCHING RESULTS:
+- Initial Risk Score: {risk_score}/100
+- Alert Level: {alert_level}
+- Flags Found: {len(fraud_flags)}
+
+DETECTED PATTERNS:
+{json.dumps(fraud_flags, indent=2)}
+
+SIMILAR RECORDS FOUND: {len(similar_records)}
+{json.dumps(similar_records[:5], indent=2)}
+
+DOCUMENT ISSUES:
+{json.dumps(flagged_documents, indent=2) if flagged_documents else "No document issues"}
+"""
+
+        ai_prompt = f"""
+You are an expert fraud detection AI for the PM-AJAY GIA government scheme.
+
+{analysis_context}
+
+**YOUR TASK:**
+
+Analyze the above fraud detection results and provide:
+
+1. **Intelligent Assessment:**
+   - Are the detected patterns truly indicative of fraud?
+   - Could there be legitimate explanations?
+   - What is the overall fraud likelihood?
+
+2. **Additional Red Flags:**
+   - Any patterns we might have missed?
+   - Sophisticated fraud techniques?
+
+3. **Risk Score Adjustment:**
+   - Should the risk score be increased or decreased?
+   - Provide adjusted score (0-100)
+
+4. **Recommendations:**
+   - What immediate actions should be taken?
+   - What additional verification is needed?
+   - Should this beneficiary be suspended?
+
+**OUTPUT FORMAT (JSON only):**
+
+```json
+{{
+  "ai_assessment": "Overall analysis of fraud likelihood (2-3 sentences)",
+  "confidence_in_fraud": "low/medium/high/very_high",
+  "adjusted_risk_score": <number 0-100>,
+  "additional_flags": [
+    "Any additional suspicious patterns detected by AI"
+  ],
+  "legitimate_explanations": [
+    "Possible innocent reasons for the patterns"
+  ],
+  "recommended_actions": [
+    "Specific action 1",
+    "Specific action 2"
+  ],
+  "verification_needed": [
+    "What needs to be verified manually"
+  ],
+  "fraud_sophistication": "low/medium/high",
+  "should_suspend": true or false,
+  "reasoning": "Detailed reasoning for the assessment"
+}}
+```
+
+**IMPORTANT:**
+- Consider cultural and social context (family members may share phone/address)
+- Don't over-flag legitimate beneficiaries
+- Focus on patterns that are truly indicative of fraud
+- Be specific in recommendations
+- Return ONLY valid JSON, no additional text
+"""
+
+        # Call Gemini AI
+        logger.info("Calling Gemini AI for intelligent fraud analysis")
+        response = model.generate_content(
+            ai_prompt,
+            generation_config={
+                "temperature": 0.3,
+                "top_p": 0.8,
+                "top_k": 40,
+                "max_output_tokens": 2048,
+            }
+        )
+        
+        # Parse AI response
+        response_text = response.text.strip()
+        logger.info(f"Received AI fraud analysis: {response_text[:200]}...")
+        
+        # Clean JSON
+        if response_text.startswith("```json"):
+            response_text = response_text.replace("```json", "").replace("```", "").strip()
+        elif response_text.startswith("```"):
+            response_text = response_text.replace("```", "").strip()
+        
+        ai_analysis = json.loads(response_text)
+        
+        # Use AI-adjusted risk score
+        final_risk_score = ai_analysis.get("adjusted_risk_score", risk_score)
+        final_risk_score = max(0, min(100, final_risk_score))  # Ensure 0-100
+        
+        # Re-determine alert level based on AI score
+        if final_risk_score >= 80:
+            alert_level = "CRITICAL"
+        elif final_risk_score >= 60:
+            alert_level = "HIGH"
+        elif final_risk_score >= 40:
+            alert_level = "MEDIUM"
+        else:
+            alert_level = "LOW"
+        
+        # Combine flags
+        all_flags = fraud_flags + [
+            {"severity": "AI_INSIGHT", "category": "ai_analysis", "message": flag}
+            for flag in ai_analysis.get("additional_flags", [])
+        ]
+        
+        # Build final result
+        fraud_result = {
+            "fraud_risk_score": final_risk_score,
+            "initial_risk_score": risk_score,
+            "alert_level": alert_level,
+            "confidence_in_fraud": ai_analysis.get("confidence_in_fraud", "medium"),
+            "flags": all_flags,
+            "similar_records": similar_records[:10],  # Top 10
+            "document_issues": flagged_documents,
+            "pattern_summary": {
+                "duplicate_certificates": len([f for f in fraud_flags if f.get("category") == "duplicate_certificate"]),
+                "duplicate_phones": len([f for f in fraud_flags if f.get("category") == "duplicate_phone"]),
+                "duplicate_emails": len([f for f in fraud_flags if f.get("category") == "duplicate_email"]),
+                "similar_names": len([f for f in fraud_flags if f.get("category") == "similar_name"]),
+                "document_fraud": len(flagged_documents),
+                "total_flags": len(all_flags)
+            },
+            "ai_analysis": {
+                "assessment": ai_analysis.get("ai_assessment", ""),
+                "reasoning": ai_analysis.get("reasoning", ""),
+                "fraud_sophistication": ai_analysis.get("fraud_sophistication", "low"),
+                "legitimate_explanations": ai_analysis.get("legitimate_explanations", [])
+            },
+            "recommendation": {
+                "should_suspend": ai_analysis.get("should_suspend", False),
+                "actions": ai_analysis.get("recommended_actions", []),
+                "verification_needed": ai_analysis.get("verification_needed", [])
+            },
+            "checked_at": datetime.now(timezone.utc).isoformat(),
+            "model_used": MODEL_NAME
+        }
+        
+        logger.info(f"Fraud detection complete. Risk Score: {final_risk_score}/100, Alert: {alert_level}")
+        
+        return fraud_result
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse AI fraud analysis: {e}")
+        raise Exception(f"AI returned invalid JSON: {str(e)}")
+    
+    except Exception as e:
+        logger.error(f"Error in fraud detection: {str(e)}")
+        raise Exception(f"Fraud detection failed: {str(e)}")
+
+
 # Export functions
 __all__ = [
     "assess_eligibility", 
@@ -1371,5 +1895,8 @@ __all__ = [
     "recommend_projects_for_beneficiary",
     "format_beneficiary_profile_for_recommendations",
     "format_projects_for_recommendations",
-    "process_natural_language_query"
+    "process_natural_language_query",
+    "detect_fraud_patterns",
+    "calculate_similarity_score",
+    "normalize_phone"
 ]
