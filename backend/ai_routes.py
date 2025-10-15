@@ -6,6 +6,7 @@ AI-powered features using Gemini
 from fastapi import APIRouter, HTTPException, Depends, status
 from typing import Dict, Any
 import logging
+import uuid
 
 from ai_service import assess_eligibility, verify_document, recommend_projects_for_beneficiary
 from auth_utils import get_current_user
