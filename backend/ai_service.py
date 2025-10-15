@@ -287,7 +287,7 @@ Analyze this beneficiary profile comprehensively and provide:
         # Add metadata
         ai_result["assessed_at"] = datetime.now(timezone.utc).isoformat()
         ai_result["model_used"] = MODEL_NAME
-        ai_result["api_version"] = "gemini-1.5"
+        ai_result["api_version"] = "gemini-2.0"
         
         # Validate score is in range
         if not isinstance(ai_result.get("score"), (int, float)) or not (0 <= ai_result["score"] <= 100):
