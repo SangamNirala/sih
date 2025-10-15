@@ -102,7 +102,19 @@ const Documents = () => {
       setDocuments(data.documents);
       setPagination(prev => ({ ...prev, total: data.total }));
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to load documents');
+      let errorMessage = 'Failed to load documents';
+      if (err.response?.data?.detail) {
+        const detail = err.response.data.detail;
+        // Ensure error is always a string
+        if (typeof detail === 'string') {
+          errorMessage = detail;
+        } else if (typeof detail === 'object' && detail !== null) {
+          errorMessage = detail.msg || JSON.stringify(detail);
+        } else {
+          errorMessage = String(detail);
+        }
+      }
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
