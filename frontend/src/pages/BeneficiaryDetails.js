@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { beneficiariesAPI, aiAPI } from '../services/api';
 import AIAssessmentCard from '../components/beneficiary/AIAssessmentCard';
 import ProjectRecommendationsTab from '../components/beneficiary/ProjectRecommendationsTab';
+import FraudDetectionCard from '../components/beneficiary/FraudDetectionCard';
 
 const BeneficiaryDetails = () => {
   const { id } = useParams();
