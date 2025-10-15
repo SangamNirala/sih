@@ -7,9 +7,9 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from typing import Dict, Any
 import logging
 
-from ai_service import assess_eligibility, verify_document
+from ai_service import assess_eligibility, verify_document, recommend_projects_for_beneficiary
 from auth_utils import get_current_user
-from database import beneficiaries_collection, audit_logs_collection, documents_collection
+from database import beneficiaries_collection, audit_logs_collection, documents_collection, projects_collection
 from models import UserRole
 import os
 
