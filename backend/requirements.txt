@@ -36,3 +36,5 @@ Pillow>=10.0.0
 google-api-core==2.26.0
 googleapis-common-protos==1.70.0
 proto-plus==1.26.1
+grpcio==1.75.1
+grpcio-status==1.75.1
