@@ -701,3 +701,201 @@ async def natural_language_query(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Query processing failed: {str(e)}"
         )
+
+
+@ai_router.post("/detect-fraud")
+async def detect_fraud(
+    request: Dict[str, Any],
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Detect fraud patterns for a beneficiary
+    
+    Performs comprehensive fraud analysis including:
+    - Duplicate registration detection
+    - Document fraud indicators
+    - Suspicious data patterns
+    - Similar records identification
+    - AI-powered risk assessment
+    
+    **Request Body:**
+    ```json
+    {
+      "beneficiary_id": "uuid"
+    }
+    ```
+    
+    **Response:**
+    ```json
+    {
+      "success": true,
+      "fraud_risk_score": 75,
+      "alert_level": "HIGH",
+      "flags": [...],
+      "similar_records": [...],
+      "recommendation": {...}
+    }
+    ```
+    
+    **Authentication Required:** Yes
+    
+    **Roles Allowed:** central_admin, state_officer, district_officer
+    """
+    try:
+        beneficiary_id = request.get("beneficiary_id")
+        
+        if not beneficiary_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="beneficiary_id is required"
+            )
+        
+        # Only admins and officers can run fraud detection
+        allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER]
+        if UserRole(current_user["role"]) not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You don't have permission to run fraud detection"
+            )
+        
+        # Fetch beneficiary
+        logger.info(f"Fetching beneficiary {beneficiary_id} for fraud detection")
+        beneficiary_doc = await beneficiaries_collection.find_one({"beneficiary_id": beneficiary_id})
+        
+        if not beneficiary_doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Beneficiary not found: {beneficiary_id}"
+            )
+        
+        # Perform fraud detection
+        logger.info(f"Running fraud detection for beneficiary {beneficiary_id}")
+        fraud_result = await detect_fraud_patterns(beneficiary_id, beneficiary_doc)
+        
+        # Store fraud check result in beneficiary record
+        await beneficiaries_collection.update_one(
+            {"beneficiary_id": beneficiary_id},
+            {
+                "$set": {
+                    "fraud_check": {
+                        "last_checked": fraud_result["checked_at"],
+                        "risk_score": fraud_result["fraud_risk_score"],
+                        "alert_level": fraud_result["alert_level"],
+                        "flags_count": len(fraud_result["flags"]),
+                        "checked_by": current_user["user_id"]
+                    }
+                }
+            }
+        )
+        
+        # Log action
+        await audit_logs_collection.insert_one({
+            "log_id": str(uuid.uuid4()),
+            "user_id": current_user["user_id"],
+            "action": "FRAUD_DETECTION_RUN",
+            "entity_type": "beneficiary",
+            "entity_id": beneficiary_id,
+            "timestamp": fraud_result["checked_at"],
+            "details": {
+                "risk_score": fraud_result["fraud_risk_score"],
+                "alert_level": fraud_result["alert_level"],
+                "flags_count": len(fraud_result["flags"]),
+                "similar_records_found": len(fraud_result["similar_records"])
+            }
+        })
+        
+        # If CRITICAL alert, notify admins (future enhancement: send notifications)
+        if fraud_result["alert_level"] == "CRITICAL":
+            logger.warning(f"CRITICAL FRAUD ALERT for beneficiary {beneficiary_id}: Score {fraud_result['fraud_risk_score']}")
+            # TODO: Send notifications to admins
+        
+        return {
+            "success": True,
+            **fraud_result,
+            "message": f"Fraud detection completed. Risk Level: {fraud_result['alert_level']}"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in fraud detection endpoint: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Fraud detection failed: {str(e)}"
+        )
+
+
+@ai_router.get("/fraud-alerts")
+async def get_fraud_alerts(
+    alert_level: str = None,
+    limit: int = 50,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Get list of beneficiaries with fraud alerts
+    
+    **Query Parameters:**
+    - alert_level: Filter by alert level (LOW/MEDIUM/HIGH/CRITICAL)
+    - limit: Maximum results (default 50)
+    
+    **Authentication Required:** Yes
+    
+    **Roles Allowed:** central_admin, state_officer, district_officer
+    """
+    try:
+        # Only admins and officers can view fraud alerts
+        allowed_roles = [UserRole.CENTRAL_ADMIN, UserRole.STATE_OFFICER, UserRole.DISTRICT_OFFICER]
+        if UserRole(current_user["role"]) not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You don't have permission to view fraud alerts"
+            )
+        
+        # Build query
+        query = {"fraud_check": {"$exists": True}}
+        
+        if alert_level:
+            query["fraud_check.alert_level"] = alert_level.upper()
+        
+        # Apply role-based filtering
+        user_role = current_user["role"]
+        if user_role == "state_officer" and current_user.get("state"):
+            query["state"] = current_user["state"]
+        elif user_role == "district_officer" and current_user.get("district"):
+            query["district"] = current_user["district"]
+        
+        # Fetch beneficiaries with fraud alerts
+        cursor = beneficiaries_collection.find(query).sort("fraud_check.risk_score", -1).limit(limit)
+        fraud_alerts = await cursor.to_list(length=limit)
+        
+        # Format response
+        results = []
+        for beneficiary in fraud_alerts:
+            fraud_check = beneficiary.get("fraud_check", {})
+            results.append({
+                "beneficiary_id": beneficiary.get("beneficiary_id"),
+                "name": beneficiary.get("personal_info", {}).get("name"),
+                "district": beneficiary.get("district"),
+                "state": beneficiary.get("state"),
+                "risk_score": fraud_check.get("risk_score", 0),
+                "alert_level": fraud_check.get("alert_level", "UNKNOWN"),
+                "flags_count": fraud_check.get("flags_count", 0),
+                "last_checked": fraud_check.get("last_checked"),
+                "verification_status": beneficiary.get("verification_status")
+            })
+        
+        return {
+            "success": True,
+            "alerts": results,
+            "count": len(results),
+            "message": f"Found {len(results)} beneficiaries with fraud alerts"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching fraud alerts: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch fraud alerts: {str(e)}"
+        )
