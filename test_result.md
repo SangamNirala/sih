@@ -105,6 +105,42 @@
 user_problem_statement: "Implement Phase 3: Beneficiary Management Module for PM-AJAY GIA System - Backend API endpoints for beneficiary registration, listing, update, delete, search, and verification. Frontend multi-step registration form with validation, beneficiaries list page with filters and search, and beneficiary details page with tabs."
 
 backend:
+  - task: "AI Document Verification Service"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/ai_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added verify_document() function with Gemini Vision integration. Supports images and PDFs (converts first page). Includes build_document_verification_prompt() with document-specific prompts for 5 types (sc_certificate, income_proof, identity_proof, address_proof, photo). Added check_data_consistency() for cross-validation with beneficiary data. Returns verification status, confidence score, extracted data, authenticity indicators, issues, fraud indicators, and suggestions."
+
+  - task: "AI Document Verification Endpoints"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/ai_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/ai/verify-document - Verifies single document using Gemini Vision. Fetches document, gets beneficiary data for cross-validation, calls verify_document(), updates database with results, logs action. POST /api/ai/batch-verify-documents - Verifies all documents for a beneficiary. Returns summary with total, verified, flagged, errors counts."
+
+  - task: "Document Model Update"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/models.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated Document model with new fields: file_path (local path for AI processing), file_name, file_size, mime_type, ai_issues (list of issues), ai_verification_details (complete verification data). Updated documents_routes.py to store file_path during upload."
+
   - task: "Beneficiary Registration Endpoint"
     implemented: true
     working: "NA"
