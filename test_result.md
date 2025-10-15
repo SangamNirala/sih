@@ -918,10 +918,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "AI Project Recommendations Service"
-    - "AI Project Recommendations Endpoint"
-    - "ProjectRecommendationsTab Component"
-    - "BeneficiaryDetails Project Recommendations Tab Integration"
+    - "AI Natural Language Query Service"
+    - "AI Natural Language Query Endpoint"
+    - "AI Query Page Component"
+    - "AI Query Route in App.js"
+    - "AI Query Sidebar Menu Item"
     - "API Service AI Methods"
   stuck_tasks: []
   test_all: false
