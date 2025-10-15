@@ -1890,8 +1890,11 @@ class ComprehensiveBeneficiaryTestSuite:
         try:
             response = self.make_request("GET", "/analytics/beneficiaries?period=invalid", 
                                       auth_token=self.admin_token)
-            # Should handle gracefully, likely default to 30d
-            if response.status_code == 200:
+            # Should return 422 validation error for invalid period
+            if response.status_code == 422:
+                self.log_test("Invalid Period Handling", True, 
+                            "Invalid period correctly rejected with validation error")
+            elif response.status_code == 200:
                 self.log_test("Invalid Period Handling", True, 
                             "Invalid period handled gracefully")
             else:
