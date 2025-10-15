@@ -66,7 +66,9 @@ async def create_indexes():
     await applications_collection.create_index("beneficiary_id")
     await applications_collection.create_index("project_id")
     await applications_collection.create_index("workflow_status")
-    await applications_collection.create_index("application_date")
+    await applications_collection.create_index("beneficiary_state")
+    await applications_collection.create_index("beneficiary_district")
+    await applications_collection.create_index([("submitted_at", -1)])
     
     # Documents indexes
     await documents_collection.create_index("document_id", unique=True)
