@@ -855,11 +855,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "AI Document Verification Service"
-    - "AI Document Verification Endpoints"
-    - "DocumentVerificationCard Component"
-    - "Documents Page AI Verification"
-    - "BeneficiaryDetails Batch Verification"
+    - "AI Project Recommendations Service"
+    - "AI Project Recommendations Endpoint"
+    - "ProjectRecommendationsTab Component"
+    - "BeneficiaryDetails Project Recommendations Tab Integration"
+    - "API Service AI Methods"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
