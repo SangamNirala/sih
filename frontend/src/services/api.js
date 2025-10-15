@@ -459,6 +459,16 @@ export const aiAPI = {
     });
     return response.data;
   },
+
+  /**
+   * Natural language query
+   */
+  processQuery: async (query) => {
+    const response = await api.post('/ai/query', {
+      query: query
+    });
+    return response.data;
+  },
 };
 
 export default api;
