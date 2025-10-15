@@ -554,29 +554,43 @@ const Applications = () => {
           </div>
 
           {/* Controls */}
-          <div className="flex items-center space-x-4">
-            {/* View Mode Toggle */}
-            <div className="flex bg-gray-100 rounded-lg p-1">
-              <button
-                onClick={() => setViewMode('kanban')}
-                className={`px-4 py-2 rounded-md transition-colors ${
-                  viewMode === 'kanban'
-                    ? 'bg-white shadow text-blue-600'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                Kanban Board
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                className={`px-4 py-2 rounded-md transition-colors ${
-                  viewMode === 'list'
-                    ? 'bg-white shadow text-blue-600'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                List View
-              </button>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              {/* View Mode Toggle */}
+              <div className="flex bg-gray-100 rounded-lg p-1">
+                <button
+                  onClick={() => setViewMode('kanban')}
+                  className={`px-4 py-2 rounded-md transition-colors ${
+                    viewMode === 'kanban'
+                      ? 'bg-white shadow text-blue-600'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Kanban Board
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`px-4 py-2 rounded-md transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-white shadow text-blue-600'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  List View
+                </button>
+              </div>
+            </div>
+
+            {/* Application Count */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-600">
+                {applications.length} applications
+              </span>
+              {showDemoData && (
+                <span className="text-xs text-purple-600 font-medium bg-purple-100 px-2 py-1 rounded-full">
+                  Demo Mode
+                </span>
+              )}
             </div>
           </div>
         </div>
