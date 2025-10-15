@@ -70,9 +70,23 @@ export const AuthProvider = ({ children }) => {
       return { success: true, user: response.user };
     } catch (error) {
       console.error('Login error:', error);
+      
+      let errorMessage = 'Login failed. Please try again.';
+      if (error.response?.data?.detail) {
+        const detail = error.response.data.detail;
+        // Ensure error is always a string
+        if (typeof detail === 'string') {
+          errorMessage = detail;
+        } else if (typeof detail === 'object' && detail !== null) {
+          errorMessage = detail.msg || JSON.stringify(detail);
+        } else {
+          errorMessage = String(detail);
+        }
+      }
+      
       return {
         success: false,
-        error: error.response?.data?.detail || 'Login failed. Please try again.',
+        error: errorMessage,
       };
     }
   };
