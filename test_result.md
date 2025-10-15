@@ -1292,13 +1292,17 @@ frontend:
 metadata:
   created_by: "main_agent"
   version: "1.0"
-  test_sequence: 0
+  test_sequence: 1
   run_ui: false
 
 test_plan:
   current_focus:
-    - "AI Natural Language Query Service"
-    - "AI Natural Language Query Endpoint"
+    - "Analytics Routes - Dashboard Overview Endpoint"
+    - "Analytics Routes - Beneficiaries Analytics Endpoint"
+    - "Analytics Routes - Projects Analytics Endpoint"
+    - "Analytics Routes - Geographic Distribution Endpoint"
+    - "Analytics Routes - Trends Analysis Endpoint"
+    - "Analytics Routes - AI Insights Endpoint"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
