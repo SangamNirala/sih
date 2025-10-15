@@ -258,7 +258,7 @@ async def ai_health_check():
             "status": "healthy",
             "message": "Gemini AI service is operational",
             "models_available": len(models),
-            "configured_model": "gemini-1.5-pro"
+            "configured_model": "gemini-2.0-flash-exp"
         }
     except Exception as e:
         return {
