@@ -1057,6 +1057,309 @@ Analyze the beneficiary profile and recommend the TOP 5-10 most suitable project
         raise Exception(f"Project recommendations failed: {str(e)}")
 
 
+async def process_natural_language_query(
+    query: str,
+    user_context: Dict[str, Any]
+) -> Dict[str, Any]:
+    """
+    Process natural language query using AI and return results
+    
+    Args:
+        query: Natural language question from user
+        user_context: User information (role, state, district) for filtering
+    
+    Returns:
+        Dictionary containing:
+        - answer: Human-readable answer
+        - data: Query results (list or dict)
+        - visualization_suggestion: Recommended chart type
+        - query_type: Type of query executed
+        - mongodb_query: The generated MongoDB query (for debugging)
+    """
+    try:
+        logger.info(f"Processing natural language query: {query}")
+        
+        # Step 1: Use AI to understand the query and generate MongoDB query
+        prompt = f"""
+You are an expert database query generator for the PM-AJAY GIA government scheme management system.
+
+{DATABASE_SCHEMA}
+
+**USER CONTEXT:**
+- Role: {user_context.get('role', 'N/A')}
+- State: {user_context.get('state', 'Any')}
+- District: {user_context.get('district', 'Any')}
+
+**ROLE-BASED ACCESS RULES:**
+- central_admin: Can access all data nationwide
+- state_officer: Can only access data from their state
+- district_officer: Can only access data from their district
+- field_worker: Can only access data from their district
+- beneficiary: Can only access their own data
+
+**USER QUERY:**
+"{query}"
+
+**YOUR TASK:**
+
+1. Understand the user's question
+2. Identify which collection(s) to query
+3. Generate appropriate MongoDB query/aggregation pipeline
+4. Apply role-based filters automatically
+5. Determine what type of answer to provide
+6. Suggest best visualization for the data
+
+**OUTPUT FORMAT (JSON only):**
+
+```json
+{{
+  "query_intent": "What the user wants to know (brief summary)",
+  "collection": "Collection name (beneficiaries_collection/projects_collection/applications_collection/documents_collection/users_collection)",
+  "query_type": "Type of query (count/list/aggregate/statistics/cross_collection)",
+  "mongodb_query": {{
+    "filter": {{}},  // MongoDB filter object
+    "projection": {{}},  // Optional: fields to return
+    "sort": {{}},  // Optional: sort order
+    "limit": 100  // Optional: limit results
+  }},
+  "aggregation_pipeline": [],  // If aggregation needed, provide pipeline. Otherwise empty array
+  "role_based_filter": {{  // Additional filter based on user role
+    "state": "Maharashtra"  // Example: for state_officer
+  }},
+  "expected_result_type": "count/list/aggregate/statistics",
+  "answer_template": "Template for formatting answer with placeholders like {{{{count}}}}, {{{{list}}}}, {{{{data}}}}",
+  "visualization_suggestion": {{
+    "type": "bar/pie/line/table/map/card",
+    "title": "Chart title",
+    "x_axis": "X-axis label or field",
+    "y_axis": "Y-axis label or field",
+    "reasoning": "Why this visualization is appropriate"
+  }},
+  "sample_answer": "Example of how the answer should look"
+}}
+```
+
+**EXAMPLES:**
+
+Query: "How many beneficiaries in Maharashtra?"
+```json
+{{
+  "query_intent": "Count total beneficiaries in Maharashtra state",
+  "collection": "beneficiaries_collection",
+  "query_type": "count",
+  "mongodb_query": {{
+    "filter": {{"state": "Maharashtra"}},
+    "projection": {{}},
+    "sort": {{}},
+    "limit": null
+  }},
+  "aggregation_pipeline": [],
+  "role_based_filter": {{}},
+  "expected_result_type": "count",
+  "answer_template": "There are {{{{count}}}} beneficiaries registered in Maharashtra.",
+  "visualization_suggestion": {{
+    "type": "card",
+    "title": "Beneficiaries in Maharashtra",
+    "reasoning": "Simple count display works best as a stat card"
+  }},
+  "sample_answer": "There are 1,245 beneficiaries registered in Maharashtra."
+}}
+```
+
+Query: "Show me skill development projects with low enrollment"
+```json
+{{
+  "query_intent": "List skill development projects where enrolled count is less than 50% of target",
+  "collection": "projects_collection",
+  "query_type": "list",
+  "mongodb_query": {{
+    "filter": {{
+      "category": "skill_development",
+      "$expr": {{
+        "$lt": ["$enrolled_beneficiaries", {{"$multiply": ["$target_beneficiaries", 0.5]}}]
+      }}
+    }},
+    "projection": {{
+      "project_name": 1,
+      "enrolled_beneficiaries": 1,
+      "target_beneficiaries": 1,
+      "state": 1,
+      "district": 1
+    }},
+    "sort": {{"enrolled_beneficiaries": 1}},
+    "limit": 50
+  }},
+  "aggregation_pipeline": [],
+  "role_based_filter": {{}},
+  "expected_result_type": "list",
+  "answer_template": "Found {{{{count}}}} skill development projects with enrollment below 50% of target capacity.",
+  "visualization_suggestion": {{
+    "type": "table",
+    "title": "Skill Development Projects - Low Enrollment",
+    "reasoning": "Table format best shows project details with multiple attributes"
+  }},
+  "sample_answer": "Found 12 skill development projects with enrollment below 50% of target capacity."
+}}
+```
+
+**IMPORTANT:**
+- Always apply role-based filters based on user context
+- For counts, use simple filter queries
+- For statistics, use aggregation pipelines
+- Keep queries efficient (add limits when listing)
+- Return ONLY valid JSON, no additional text
+- Handle ambiguous queries by making reasonable assumptions
+"""
+
+        # Call Gemini AI
+        logger.info("Calling Gemini AI for query understanding")
+        response = model.generate_content(
+            prompt,
+            generation_config={
+                "temperature": 0.2,  # Low temperature for consistent query generation
+                "top_p": 0.8,
+                "top_k": 40,
+                "max_output_tokens": 2048,
+            }
+        )
+        
+        # Parse AI response
+        response_text = response.text.strip()
+        logger.info(f"Received AI query plan: {response_text[:200]}...")
+        
+        # Clean JSON
+        if response_text.startswith("```json"):
+            response_text = response_text.replace("```json", "").replace("```", "").strip()
+        elif response_text.startswith("```"):
+            response_text = response_text.replace("```", "").strip()
+        
+        query_plan = json.loads(response_text)
+        
+        # Step 2: Execute MongoDB query
+        from database import (
+            beneficiaries_collection,
+            projects_collection,
+            applications_collection,
+            documents_collection,
+            users_collection
+        )
+        
+        # Map collection names to actual collections
+        collection_map = {
+            "beneficiaries_collection": beneficiaries_collection,
+            "projects_collection": projects_collection,
+            "applications_collection": applications_collection,
+            "documents_collection": documents_collection,
+            "users_collection": users_collection
+        }
+        
+        collection_name = query_plan.get("collection")
+        collection = collection_map.get(collection_name)
+        
+        if not collection:
+            raise Exception(f"Invalid collection: {collection_name}")
+        
+        # Build final query with role-based filters
+        mongo_filter = query_plan.get("mongodb_query", {}).get("filter", {})
+        role_filter = query_plan.get("role_based_filter", {})
+        
+        # Merge filters
+        final_filter = {**mongo_filter, **role_filter}
+        
+        # Apply automatic role-based filtering
+        user_role = user_context.get("role")
+        if user_role == "state_officer" and user_context.get("state"):
+            final_filter["state"] = user_context["state"]
+        elif user_role in ["district_officer", "field_worker"] and user_context.get("district"):
+            final_filter["district"] = user_context["district"]
+            if user_context.get("state"):
+                final_filter["state"] = user_context["state"]
+        
+        logger.info(f"Executing query on {collection_name} with filter: {final_filter}")
+        
+        # Execute query based on type
+        query_type = query_plan.get("query_type")
+        result_data = None
+        
+        if query_type == "count":
+            result_data = await collection.count_documents(final_filter)
+            logger.info(f"Count result: {result_data}")
+            
+        elif query_type == "list":
+            projection = query_plan.get("mongodb_query", {}).get("projection", {})
+            sort = query_plan.get("mongodb_query", {}).get("sort", {})
+            limit = query_plan.get("mongodb_query", {}).get("limit", 100)
+            
+            cursor = collection.find(final_filter, projection)
+            if sort:
+                cursor = cursor.sort(list(sort.items()))
+            if limit:
+                cursor = cursor.limit(limit)
+            
+            result_data = await cursor.to_list(length=limit or 100)
+            logger.info(f"List result: {len(result_data)} items")
+            
+        elif query_type == "aggregate" or query_plan.get("aggregation_pipeline"):
+            pipeline = query_plan.get("aggregation_pipeline", [])
+            
+            # Add role filter as first stage if not already present
+            if final_filter and (not pipeline or "$match" not in str(pipeline[0])):
+                pipeline.insert(0, {"$match": final_filter})
+            
+            cursor = collection.aggregate(pipeline)
+            result_data = await cursor.to_list(length=1000)
+            logger.info(f"Aggregation result: {len(result_data)} items")
+            
+        else:
+            # Default to list
+            cursor = collection.find(final_filter).limit(100)
+            result_data = await cursor.to_list(length=100)
+        
+        # Step 3: Format answer
+        answer_template = query_plan.get("answer_template", "")
+        
+        if query_type == "count":
+            answer = answer_template.replace("{{count}}", str(result_data))
+        elif isinstance(result_data, list):
+            answer = answer_template.replace("{{count}}", str(len(result_data)))
+            # Add summary of results
+            if len(result_data) > 0:
+                answer += f" Here are the results."
+            else:
+                answer = "No records found matching your query."
+        else:
+            answer = answer_template
+        
+        # Step 4: Prepare response
+        response_data = {
+            "success": True,
+            "query": query,
+            "query_intent": query_plan.get("query_intent", ""),
+            "answer": answer,
+            "data": result_data,
+            "data_count": len(result_data) if isinstance(result_data, list) else (1 if result_data else 0),
+            "visualization_suggestion": query_plan.get("visualization_suggestion", {}),
+            "query_type": query_type,
+            "collection": collection_name,
+            "mongodb_query": {
+                "filter": final_filter,
+                "type": query_type
+            },
+            "processed_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        logger.info(f"NLQ processing complete. Answer: {answer}")
+        return response_data
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse AI response: {e}")
+        raise Exception(f"AI returned invalid response: {str(e)}")
+    
+    except Exception as e:
+        logger.error(f"Error processing natural language query: {str(e)}")
+        raise Exception(f"Query processing failed: {str(e)}")
+
+
 # Export functions
 __all__ = [
     "assess_eligibility", 
@@ -1067,5 +1370,6 @@ __all__ = [
     "check_data_consistency",
     "recommend_projects_for_beneficiary",
     "format_beneficiary_profile_for_recommendations",
-    "format_projects_for_recommendations"
+    "format_projects_for_recommendations",
+    "process_natural_language_query"
 ]
