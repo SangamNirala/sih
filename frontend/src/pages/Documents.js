@@ -6,12 +6,13 @@
 import React, { useState, useEffect } from 'react';
 import { UploadCloud, Filter, X, Search, FileText, AlertCircle } from 'lucide-react';
 import Layout from '../components/layout/Layout';
-import { documentsAPI, beneficiariesAPI } from '../services/api';
+import { documentsAPI, beneficiariesAPI, aiAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import DocumentCard from '../components/documents/DocumentCard';
 import DocumentUploader from '../components/documents/DocumentUploader';
 import DocumentPreviewModal from '../components/documents/DocumentPreviewModal';
 import DocumentVerifyDialog from '../components/documents/DocumentVerifyDialog';
+import DocumentVerificationCard from '../components/documents/DocumentVerificationCard';
 
 const Documents = () => {
   const { user } = useAuth();
