@@ -1,0 +1,273 @@
+{
+  "summary": {
+    "total": 35,
+    "passed": 19,
+    "failed": 16,
+    "critical_failures": 3,
+    "minor_failures": 13,
+    "success_rate": 54.285714285714285
+  },
+  "results": [
+    {
+      "test": "Admin Login 1",
+      "success": false,
+      "message": "Login failed with status 401",
+      "timestamp": "2025-10-15T03:28:31.066512",
+      "details": {
+        "detail": "Invalid email or password"
+      }
+    },
+    {
+      "test": "Admin Login 2",
+      "success": false,
+      "message": "Login failed with status 401",
+      "timestamp": "2025-10-15T03:28:31.107233",
+      "details": {
+        "detail": "Invalid email or password"
+      }
+    },
+    {
+      "test": "Admin Login 3",
+      "success": false,
+      "message": "Login failed with status 401",
+      "timestamp": "2025-10-15T03:28:31.152540",
+      "details": {
+        "detail": "Invalid email or password"
+      }
+    },
+    {
+      "test": "Create Admin User",
+      "success": true,
+      "message": "Created and logged in as test.admin.nlq.20251015032831@pmajay.gov.in",
+      "timestamp": "2025-10-15T03:28:31.442592",
+      "details": {}
+    },
+    {
+      "test": "Create state_officer User",
+      "success": false,
+      "message": "Registration failed with status 400",
+      "timestamp": "2025-10-15T03:28:31.488108",
+      "details": {
+        "detail": "Phone number already registered"
+      }
+    },
+    {
+      "test": "Create district_officer User",
+      "success": true,
+      "message": "Created user: mumbai.district.20251015032831@pmajay.gov.in",
+      "timestamp": "2025-10-15T03:28:31.753803",
+      "details": {}
+    },
+    {
+      "test": "Create beneficiary User",
+      "success": true,
+      "message": "Created user: beneficiary.20251015032831@example.com",
+      "timestamp": "2025-10-15T03:28:32.020217",
+      "details": {}
+    },
+    {
+      "test": "Create Test Beneficiary Priya Sharma",
+      "success": true,
+      "message": "Created beneficiary: 89084bee-a1b7-4867-8b83-bcab91b2fae7",
+      "timestamp": "2025-10-15T03:28:36.393200",
+      "details": {}
+    },
+    {
+      "test": "Create Test Beneficiary Rajesh Kumar",
+      "success": true,
+      "message": "Created beneficiary: 3b94d897-dae2-47cb-9238-772f685677b8",
+      "timestamp": "2025-10-15T03:28:40.893605",
+      "details": {}
+    },
+    {
+      "test": "Create Test Beneficiary Sunita Devi",
+      "success": true,
+      "message": "Created beneficiary: 963ca001-0a4f-43fc-b23e-45d905e88712",
+      "timestamp": "2025-10-15T03:28:45.390608",
+      "details": {}
+    },
+    {
+      "test": "NLQ Count Query: How many beneficiaries are reg...",
+      "success": true,
+      "message": "Answer: There are a total of 3 beneficiaries registered in the system.",
+      "timestamp": "2025-10-15T03:28:47.164521",
+      "details": {}
+    },
+    {
+      "test": "NLQ Count Query: How many active projects are t...",
+      "success": true,
+      "message": "Answer: There are 0 active projects.",
+      "timestamp": "2025-10-15T03:28:48.633090",
+      "details": {}
+    },
+    {
+      "test": "NLQ Count Query: How many pending applications?...",
+      "success": true,
+      "message": "Answer: There are 0 applications with a 'pending' status.",
+      "timestamp": "2025-10-15T03:28:50.251203",
+      "details": {}
+    },
+    {
+      "test": "NLQ Count Query: How many female beneficiaries?...",
+      "success": true,
+      "message": "Answer: There are 2 female beneficiaries registered in the system.",
+      "timestamp": "2025-10-15T03:28:52.043084",
+      "details": {}
+    },
+    {
+      "test": "NLQ Count Query: Count total beneficiaries in M...",
+      "success": true,
+      "message": "Answer: There are 2 beneficiaries in Maharashtra.",
+      "timestamp": "2025-10-15T03:28:53.830323",
+      "details": {}
+    },
+    {
+      "test": "NLQ Count Query: How many beneficiaries have in...",
+      "success": true,
+      "message": "Answer: There are 2 beneficiaries with an annual income below 100000 INR.",
+      "timestamp": "2025-10-15T03:28:55.651940",
+      "details": {}
+    },
+    {
+      "test": "NLQ List Query: Show me beneficiaries in Mahar...",
+      "success": false,
+      "message": "Exception: Expecting value: line 1 column 1 (char 0)",
+      "timestamp": "2025-10-15T03:28:58.297172",
+      "details": {}
+    },
+    {
+      "test": "NLQ List Query: List skill development project...",
+      "success": true,
+      "message": "Found 0 results. Answer: No records found matching your query....",
+      "timestamp": "2025-10-15T03:29:00.795684",
+      "details": {}
+    },
+    {
+      "test": "NLQ List Query: Show me pending applications...",
+      "success": false,
+      "message": "Query failed with status 500",
+      "timestamp": "2025-10-15T03:29:00.935547",
+      "details": {
+        "detail": "Query processing failed: Query processing failed: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 10\nPlease retry in 59.111351775s. [violations {\n  quota_metric: \"generativelanguage.googleapis.com/generate_content_free_tier_requests\"\n  quota_id: \"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\"\n  quota_dimensions {\n    key: \"model\"\n    value: \"gemini-2.0-flash-exp\"\n  }\n  quota_dimensions {\n    key: \"location\"\n    value: \"global\"\n  }\n  quota_value: 10\n}\n, links {\n  description: \"Learn more about Gemini API quotas\"\n  url: \"https://ai.google.dev/gemini-api/docs/rate-limits\"\n}\n, retry_delay {\n  seconds: 59\n}\n]"
+      }
+    },
+    {
+      "test": "NLQ List Query: Show me beneficiaries with eli...",
+      "success": false,
+      "message": "Query failed with status 500",
+      "timestamp": "2025-10-15T03:29:01.042398",
+      "details": {
+        "detail": "Query processing failed: Query processing failed: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 10\nPlease retry in 58.995017467s. [violations {\n  quota_metric: \"generativelanguage.googleapis.com/generate_content_free_tier_requests\"\n  quota_id: \"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\"\n  quota_dimensions {\n    key: \"model\"\n    value: \"gemini-2.0-flash-exp\"\n  }\n  quota_dimensions {\n    key: \"location\"\n    value: \"global\"\n  }\n  quota_value: 10\n}\n, links {\n  description: \"Learn more about Gemini API quotas\"\n  url: \"https://ai.google.dev/gemini-api/docs/rate-limits\"\n}\n, retry_delay {\n  seconds: 58\n}\n]"
+      }
+    },
+    {
+      "test": "NLQ List Query: List female beneficiaries in M...",
+      "success": false,
+      "message": "Query failed with status 500",
+      "timestamp": "2025-10-15T03:29:01.151925",
+      "details": {
+        "detail": "Query processing failed: Query processing failed: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 10\nPlease retry in 58.885015188s. [violations {\n  quota_metric: \"generativelanguage.googleapis.com/generate_content_free_tier_requests\"\n  quota_id: \"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\"\n  quota_dimensions {\n    key: \"model\"\n    value: \"gemini-2.0-flash-exp\"\n  }\n  quota_dimensions {\n    key: \"location\"\n    value: \"global\"\n  }\n  quota_value: 10\n}\n, links {\n  description: \"Learn more about Gemini API quotas\"\n  url: \"https://ai.google.dev/gemini-api/docs/rate-limits\"\n}\n, retry_delay {\n  seconds: 58\n}\n]"
+      }
+    },
+    {
+      "test": "NLQ List Query: Show me all active projects...",
+      "success": false,
+      "message": "Query failed with status 500",
+      "timestamp": "2025-10-15T03:29:01.260595",
+      "details": {
+        "detail": "Query processing failed: Query processing failed: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 10\nPlease retry in 58.782929581s. [violations {\n  quota_metric: \"generativelanguage.googleapis.com/generate_content_free_tier_requests\"\n  quota_id: \"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\"\n  quota_dimensions {\n    key: \"model\"\n    value: \"gemini-2.0-flash-exp\"\n  }\n  quota_dimensions {\n    key: \"location\"\n    value: \"global\"\n  }\n  quota_value: 10\n}\n, links {\n  description: \"Learn more about Gemini API quotas\"\n  url: \"https://ai.google.dev/gemini-api/docs/rate-limits\"\n}\n, retry_delay {\n  seconds: 58\n}\n]"
+      }
+    },
+    {
+      "test": "NLQ District Officer Geographic Filter",
+      "success": false,
+      "message": "Request failed with status 500",
+      "timestamp": "2025-10-15T03:29:01.409360",
+      "details": {}
+    },
+    {
+      "test": "NLQ Central Admin Access",
+      "success": false,
+      "message": "Request failed with status 500",
+      "timestamp": "2025-10-15T03:29:01.506574",
+      "details": {}
+    },
+    {
+      "test": "NLQ No Authorization Header",
+      "success": false,
+      "message": "Should have returned 401, got 403",
+      "timestamp": "2025-10-15T03:29:01.541876",
+      "details": {}
+    },
+    {
+      "test": "NLQ Invalid Token",
+      "success": true,
+      "message": "Correctly rejected invalid token",
+      "timestamp": "2025-10-15T03:29:01.579213",
+      "details": {}
+    },
+    {
+      "test": "NLQ Beneficiary Role Denied",
+      "success": true,
+      "message": "Correctly denied access to beneficiary role",
+      "timestamp": "2025-10-15T03:29:01.612645",
+      "details": {}
+    },
+    {
+      "test": "NLQ Empty Query",
+      "success": true,
+      "message": "Correctly rejected empty query with proper error message",
+      "timestamp": "2025-10-15T03:29:01.647271",
+      "details": {}
+    },
+    {
+      "test": "NLQ Missing Query Field",
+      "success": true,
+      "message": "Correctly rejected request without query field",
+      "timestamp": "2025-10-15T03:29:01.682626",
+      "details": {}
+    },
+    {
+      "test": "NLQ Ambiguous Query",
+      "success": true,
+      "message": "Handled ambiguous query with status 500",
+      "timestamp": "2025-10-15T03:29:01.823577",
+      "details": {}
+    },
+    {
+      "test": "NLQ Complex Query",
+      "success": true,
+      "message": "Handled complex query with status 500",
+      "timestamp": "2025-10-15T03:29:01.960445",
+      "details": {}
+    },
+    {
+      "test": "NLQ Response Structure Validation",
+      "success": false,
+      "message": "Query failed with status 500",
+      "timestamp": "2025-10-15T03:29:02.071847",
+      "details": {}
+    },
+    {
+      "test": "NLQ AI Quality: How many female beneficiaries?...",
+      "success": false,
+      "message": "Request failed with status 500",
+      "timestamp": "2025-10-15T03:29:02.177709",
+      "details": {}
+    },
+    {
+      "test": "NLQ AI Quality: Show me beneficiaries in Mahar...",
+      "success": false,
+      "message": "Request failed with status 500",
+      "timestamp": "2025-10-15T03:29:02.292177",
+      "details": {}
+    },
+    {
+      "test": "NLQ AI Quality: Count pending applications...",
+      "success": false,
+      "message": "Request failed with status 500",
+      "timestamp": "2025-10-15T03:29:02.400667",
+      "details": {}
+    }
+  ]
+}
