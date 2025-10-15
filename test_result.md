@@ -107,15 +107,18 @@ user_problem_statement: "Implement Phase 3: Beneficiary Management Module for PM
 backend:
   - task: "AI Document Verification Service"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/ai_service.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Added verify_document() function with Gemini Vision integration. Supports images and PDFs (converts first page). Includes build_document_verification_prompt() with document-specific prompts for 5 types (sc_certificate, income_proof, identity_proof, address_proof, photo). Added check_data_consistency() for cross-validation with beneficiary data. Returns verification status, confidence score, extracted data, authenticity indicators, issues, fraud indicators, and suggestions."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Gemini model deprecated error. User reported '404 models/gemini-1.5-pro is not found for API version v1beta' when using AI assessment tab. Root cause: Gemini 1.5 Pro models were fully deprecated and retired by April 2025. Solution: 1) Updated MODEL_NAME from 'gemini-1.5-pro' to 'gemini-2.0-flash-exp' (faster, more free API calls as requested by user), 2) Updated vision_model to use 'gemini-2.0-flash-exp', 3) Updated api_version metadata from 'gemini-1.5' to 'gemini-2.0', 4) Updated model_used metadata to 'gemini-2.0-flash-vision', 5) Upgraded google-generativeai library from >=0.3.0 to >=0.8.0, 6) Removed conflicting pinned versions of google libraries to let pip auto-resolve dependencies. Backend now running successfully with Gemini 2.0 Flash model. Benefits: Faster responses, more free API calls, currently supported model."
 
   - task: "AI Document Verification Endpoints"
     implemented: true
