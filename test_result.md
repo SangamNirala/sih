@@ -197,15 +197,18 @@ backend:
 
   - task: "Analytics Router Registration"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Imported analytics_router from analytics_routes module. Registered analytics_router with api_router using api_router.include_router(analytics_router). Router included after applications_router and before main app inclusion. All analytics endpoints now accessible at /api/analytics/* paths: /api/analytics/overview, /api/analytics/beneficiaries, /api/analytics/projects, /api/analytics/geographic, /api/analytics/trends, /api/analytics/ai-insights. Backend restarted successfully - server running on port 8001. WatchFiles detected changes in analytics_routes.py and server.py, auto-reloaded twice. Application startup complete with database indexes created successfully. No errors in backend logs."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: Analytics router registration successful. All 6 analytics endpoints accessible and responding correctly. Router properly included in FastAPI app with /api/analytics prefix. No 404 errors. All endpoints returning expected data structures. Backend running stable on port 8001."
 
 backend:
   - task: "Application Workflow Models and Enums"
