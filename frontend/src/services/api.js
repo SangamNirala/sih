@@ -576,4 +576,72 @@ export const aiAPI = {
   },
 };
 
+// =====================================================
+// ANALYTICS APIs
+// =====================================================
+
+export const analyticsAPI = {
+  /**
+   * Get dashboard overview data
+   */
+  getOverview: async () => {
+    const response = await api.get('/analytics/overview');
+    return response.data;
+  },
+
+  /**
+   * Get beneficiaries analytics
+   * @param {string} period - "7d", "30d", "90d", "1y", "all"
+   */
+  getBeneficiariesAnalytics: async (period = '30d') => {
+    const response = await api.get('/analytics/beneficiaries', {
+      params: { period }
+    });
+    return response.data;
+  },
+
+  /**
+   * Get projects analytics
+   * @param {string} period - "7d", "30d", "90d", "1y", "all"
+   */
+  getProjectsAnalytics: async (period = '30d') => {
+    const response = await api.get('/analytics/projects', {
+      params: { period }
+    });
+    return response.data;
+  },
+
+  /**
+   * Get geographic distribution
+   * @param {string} level - "state" or "district"
+   */
+  getGeographicDistribution: async (level = 'state') => {
+    const response = await api.get('/analytics/geographic', {
+      params: { level }
+    });
+    return response.data;
+  },
+
+  /**
+   * Get trends analysis
+   * @param {string} metric - "registrations", "applications", "approvals"
+   * @param {string} period - "7d", "30d", "90d", "1y"
+   * @param {string} groupBy - "day", "week", "month"
+   */
+  getTrends: async (metric = 'registrations', period = '30d', groupBy = 'day') => {
+    const response = await api.get('/analytics/trends', {
+      params: { metric, period, group_by: groupBy }
+    });
+    return response.data;
+  },
+
+  /**
+   * Get AI-generated insights
+   */
+  getAIInsights: async () => {
+    const response = await api.get('/analytics/ai-insights');
+    return response.data;
+  },
+};
+
 export default api;
