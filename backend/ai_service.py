@@ -31,6 +31,77 @@ model = genai.GenerativeModel(MODEL_NAME)
 logger.info(f"Gemini AI initialized with model: {MODEL_NAME}")
 
 
+# Database Schema Reference for NLQ
+DATABASE_SCHEMA = """
+PM-AJAY GIA SYSTEM DATABASE SCHEMA:
+
+1. BENEFICIARIES COLLECTION (beneficiaries_collection):
+   - beneficiary_id (string, UUID)
+   - personal_info.name (string)
+   - personal_info.father_name (string)
+   - personal_info.dob (date, format: YYYY-MM-DD)
+   - personal_info.gender (string: male/female/other)
+   - personal_info.phone (string)
+   - personal_info.email (string)
+   - personal_info.address (string)
+   - sc_category_details.certificate_number (string)
+   - sc_category_details.issuing_authority (string)
+   - sc_category_details.validity (date)
+   - eligibility_info.income (number, annual income in INR)
+   - eligibility_info.education (string)
+   - eligibility_info.occupation (string)
+   - eligibility_info.family_size (number)
+   - ai_eligibility_score (number, 0-100)
+   - verification_status (string: pending_verification/verified/rejected)
+   - status (string: active/inactive/completed)
+   - state (string)
+   - district (string)
+   - created_at (datetime)
+   - created_by (string, user_id)
+
+2. PROJECTS COLLECTION (projects_collection):
+   - project_id (string, UUID)
+   - project_name (string)
+   - category (string: income_generation/skill_development/infrastructure)
+   - description (string)
+   - budget_allocated (number, in INR)
+   - budget_utilized (number, in INR)
+   - state (string)
+   - district (string)
+   - start_date (date)
+   - end_date (date)
+   - target_beneficiaries (number)
+   - enrolled_beneficiaries (number)
+   - status (string: planned/active/completed/on_hold)
+   - created_at (datetime)
+
+3. APPLICATIONS COLLECTION (applications_collection):
+   - application_id (string, UUID)
+   - beneficiary_id (string, references beneficiaries)
+   - project_id (string, references projects)
+   - application_date (datetime)
+   - workflow_status (string: submitted/ai_screened/field_verified/district_approved/state_approved/rejected)
+   - status (string: pending/approved/rejected)
+   - created_at (datetime)
+
+4. DOCUMENTS COLLECTION (documents_collection):
+   - document_id (string, UUID)
+   - beneficiary_id (string, references beneficiaries)
+   - document_type (string: sc_certificate/income_proof/identity_proof/address_proof/photo)
+   - ai_verification_status (string: pending/verified/flagged/rejected)
+   - uploaded_at (datetime)
+
+5. USERS COLLECTION (users_collection):
+   - user_id (string, UUID)
+   - name (string)
+   - email (string)
+   - role (string: central_admin/state_officer/district_officer/field_worker/beneficiary)
+   - state (string)
+   - district (string)
+   - created_at (datetime)
+"""
+
+
 def calculate_age(date_of_birth: str) -> int:
     """
     Calculate age from date of birth string
