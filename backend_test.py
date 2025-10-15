@@ -77,30 +77,62 @@ class ComprehensiveBeneficiaryTestSuite:
             raise
 
     def login_admin(self):
-        """Login with existing admin credentials"""
-        print("\n=== Logging in with existing admin credentials ===")
+        """Login with admin credentials - try multiple options"""
+        print("\n=== Attempting to login with admin credentials ===")
         
-        login_data = {
-            "email": EXISTING_ADMIN_EMAIL,
-            "password": EXISTING_ADMIN_PASSWORD
+        # Try existing credentials first
+        for i, creds in enumerate(ADMIN_CREDENTIALS):
+            print(f"Trying credentials {i+1}: {creds['email']}")
+            
+            try:
+                response = self.make_request("POST", "/auth/login", creds)
+                if response.status_code == 200:
+                    data = response.json()
+                    if "access_token" in data:
+                        self.admin_token = data["access_token"]
+                        self.log_test("Admin Login", True, f"Successfully logged in as {creds['email']}")
+                        return True
+                    else:
+                        self.log_test(f"Admin Login {i+1}", False, "Missing access_token in response", data)
+                else:
+                    self.log_test(f"Admin Login {i+1}", False, 
+                                f"Login failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test(f"Admin Login {i+1}", False, f"Exception: {str(e)}")
+        
+        # If all existing credentials fail, try to register a new admin
+        print("\n=== All existing credentials failed, creating new admin ===")
+        return self.create_admin_user()
+    
+    def create_admin_user(self):
+        """Create a new admin user for testing"""
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        
+        registration_data = {
+            "name": "Test Admin",
+            "email": f"test.admin.{timestamp}@pmajay.gov.in",
+            "phone": f"+91987654{timestamp[-4:]}",
+            "password": "TestAdmin@123",
+            "role": "central_admin"
         }
         
         try:
-            response = self.make_request("POST", "/auth/login", login_data)
-            if response.status_code == 200:
+            response = self.make_request("POST", "/auth/register", registration_data)
+            if response.status_code == 201:
                 data = response.json()
                 if "access_token" in data:
                     self.admin_token = data["access_token"]
-                    self.log_test("Admin Login", True, "Successfully logged in as admin")
+                    self.log_test("Create Admin User", True, f"Created and logged in as {registration_data['email']}")
                     return True
                 else:
-                    self.log_test("Admin Login", False, "Missing access_token in response", data)
+                    self.log_test("Create Admin User", False, "Missing access_token in registration response", data)
             else:
-                self.log_test("Admin Login", False, 
-                            f"Login failed with status {response.status_code}", 
+                self.log_test("Create Admin User", False, 
+                            f"Registration failed with status {response.status_code}", 
                             response.json() if response.content else {})
         except Exception as e:
-            self.log_test("Admin Login", False, f"Exception: {str(e)}")
+            self.log_test("Create Admin User", False, f"Exception: {str(e)}")
         
         return False
 
