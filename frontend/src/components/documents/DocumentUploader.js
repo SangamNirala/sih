@@ -271,7 +271,19 @@ const DocumentUploader = ({ onUpload, beneficiaryId, documentType }) => {
                       {/* Error message */}
                       {(fileData.error || (result && !result.success)) && (
                         <p className="text-xs text-red-600 mt-1">
-                          {String(fileData.error || result?.error || 'Upload failed')}
+                          {(() => {
+                            const errorValue = fileData.error || result?.error || 'Upload failed';
+                            if (typeof errorValue === 'string') {
+                              return errorValue;
+                            } else if (typeof errorValue === 'object' && errorValue !== null) {
+                              // Handle object errors (e.g., Pydantic validation errors)
+                              if (errorValue.msg) {
+                                return errorValue.msg;
+                              }
+                              return JSON.stringify(errorValue);
+                            }
+                            return String(errorValue);
+                          })()}
                         </p>
                       )}
                     </div>
