@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Implement Phase 5: Project Management Module for PM-AJAY GIA System - Backend API endpoints for project CRUD, milestone management, and statistics. Frontend projects list page with filters, search, and statistics cards. Enable government officers to create, manage, and track GIA projects across three categories: Income Generation, Skill Development, and Infrastructure."
+user_problem_statement: "Implement Phase 6: Application Workflow Module for PM-AJAY GIA System - Complete application workflow system with multi-level approval process and AI-powered automatic screening. Backend API endpoints for application submission, status updates, comments, approve/reject actions, and statistics. Frontend Kanban board view, application details page, and application submission form. Workflow stages: SUBMITTED → AI_SCREENING → AI_ELIGIBLE/AI_REJECTED → FIELD_VERIFICATION → DISTRICT_REVIEW → STATE_APPROVAL → APPROVED → ACTIVE."
 
 backend:
   - task: "Project Models and Enums"
