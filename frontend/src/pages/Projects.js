@@ -19,9 +19,214 @@ const Projects = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [stats, setStats] = useState(null);
   const [pagination, setPagination] = useState({ skip: 0, limit: 20 });
+  const [demoMode, setDemoMode] = useState(false);
   
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  // Demo data for showcase
+  const demoProjects = [
+    {
+      project_id: 'demo-proj-001',
+      project_name: 'Digital Skills Training Program',
+      category: 'skill_development',
+      status: 'active',
+      description: 'Comprehensive digital literacy and computer skills training for SC beneficiaries, including basic computing, internet usage, and digital payment systems.',
+      state: 'Maharashtra',
+      district: 'Mumbai',
+      budget_allocated: 12000000,
+      budget_utilized: 9600000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 500,
+      enrolled_beneficiaries: 478,
+      enrollment_percentage: 95.6
+    },
+    {
+      project_id: 'demo-proj-002',
+      project_name: 'Women Entrepreneurship Initiative',
+      category: 'income_generation',
+      status: 'active',
+      description: 'Supporting women entrepreneurs from SC communities with seed funding, business training, and mentorship for starting small businesses.',
+      state: 'Gujarat',
+      district: 'Ahmedabad',
+      budget_allocated: 8500000,
+      budget_utilized: 6800000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 300,
+      enrolled_beneficiaries: 267,
+      enrollment_percentage: 89.0
+    },
+    {
+      project_id: 'demo-proj-003',
+      project_name: 'Rural Infrastructure Development',
+      category: 'infrastructure',
+      status: 'active',
+      description: 'Building community centers and skill development facilities in rural areas to provide better access to training and resources for SC communities.',
+      state: 'Rajasthan',
+      district: 'Jaipur',
+      budget_allocated: 25000000,
+      budget_utilized: 18750000,
+      budget_utilization_percentage: 75,
+      target_beneficiaries: 450,
+      enrolled_beneficiaries: 389,
+      enrollment_percentage: 86.4
+    },
+    {
+      project_id: 'demo-proj-004',
+      project_name: 'Dairy Farming Support Scheme',
+      category: 'income_generation',
+      status: 'active',
+      description: 'Providing dairy animals, training, and market linkages to SC families for sustainable income generation through dairy farming.',
+      state: 'Punjab',
+      district: 'Ludhiana',
+      budget_allocated: 15000000,
+      budget_utilized: 13500000,
+      budget_utilization_percentage: 90,
+      target_beneficiaries: 250,
+      enrolled_beneficiaries: 234,
+      enrollment_percentage: 93.6
+    },
+    {
+      project_id: 'demo-proj-005',
+      project_name: 'Tailoring & Fashion Design Training',
+      category: 'skill_development',
+      status: 'active',
+      description: 'Advanced tailoring, fashion design, and garment manufacturing training with placement assistance in textile industry.',
+      state: 'Tamil Nadu',
+      district: 'Chennai',
+      budget_allocated: 9000000,
+      budget_utilized: 7200000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 200,
+      enrolled_beneficiaries: 187,
+      enrollment_percentage: 93.5
+    },
+    {
+      project_id: 'demo-proj-006',
+      project_name: 'Solar Panel Installation Training',
+      category: 'skill_development',
+      status: 'planned',
+      description: 'Training program for solar panel installation, maintenance, and repair skills to support green energy initiatives.',
+      state: 'Karnataka',
+      district: 'Bangalore',
+      budget_allocated: 11000000,
+      budget_utilized: 0,
+      budget_utilization_percentage: 0,
+      target_beneficiaries: 180,
+      enrolled_beneficiaries: 0,
+      enrollment_percentage: 0
+    },
+    {
+      project_id: 'demo-proj-007',
+      project_name: 'Handicraft Promotion & Marketing',
+      category: 'income_generation',
+      status: 'active',
+      description: 'Supporting traditional handicraft artisans with modern marketing techniques, e-commerce platforms, and market access.',
+      state: 'West Bengal',
+      district: 'Kolkata',
+      budget_allocated: 7500000,
+      budget_utilized: 6000000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 150,
+      enrolled_beneficiaries: 138,
+      enrollment_percentage: 92.0
+    },
+    {
+      project_id: 'demo-proj-008',
+      project_name: 'Mobile Repair Training Center',
+      category: 'skill_development',
+      status: 'active',
+      description: 'Comprehensive mobile phone and electronics repair training program with certification and entrepreneurship support.',
+      state: 'Uttar Pradesh',
+      district: 'Lucknow',
+      budget_allocated: 6500000,
+      budget_utilized: 5200000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 120,
+      enrolled_beneficiaries: 108,
+      enrollment_percentage: 90.0
+    },
+    {
+      project_id: 'demo-proj-009',
+      project_name: 'Community Health Worker Training',
+      category: 'skill_development',
+      status: 'completed',
+      description: 'Training SC beneficiaries as community health workers to improve healthcare access in underserved areas.',
+      state: 'Bihar',
+      district: 'Patna',
+      budget_allocated: 8000000,
+      budget_utilized: 7600000,
+      budget_utilization_percentage: 95,
+      target_beneficiaries: 100,
+      enrolled_beneficiaries: 100,
+      enrollment_percentage: 100
+    },
+    {
+      project_id: 'demo-proj-010',
+      project_name: 'Agricultural Equipment Subsidy',
+      category: 'income_generation',
+      status: 'active',
+      description: 'Providing subsidized agricultural equipment and training to SC farmers for improved farming productivity and income.',
+      state: 'Haryana',
+      district: 'Karnal',
+      budget_allocated: 18000000,
+      budget_utilized: 14400000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 350,
+      enrolled_beneficiaries: 312,
+      enrollment_percentage: 89.1
+    },
+    {
+      project_id: 'demo-proj-011',
+      project_name: 'Water Supply Infrastructure',
+      category: 'infrastructure',
+      status: 'on_hold',
+      description: 'Construction of water supply systems and sanitation facilities in SC-dominated villages for improved living conditions.',
+      state: 'Madhya Pradesh',
+      district: 'Bhopal',
+      budget_allocated: 30000000,
+      budget_utilized: 12000000,
+      budget_utilization_percentage: 40,
+      target_beneficiaries: 600,
+      enrolled_beneficiaries: 240,
+      enrollment_percentage: 40.0
+    },
+    {
+      project_id: 'demo-proj-012',
+      project_name: 'Beauty Parlor Training & Setup',
+      category: 'income_generation',
+      status: 'active',
+      description: 'Professional beauty and cosmetology training with support for setting up own beauty parlors and salons.',
+      state: 'Delhi',
+      district: 'New Delhi',
+      budget_allocated: 5500000,
+      budget_utilized: 4400000,
+      budget_utilization_percentage: 80,
+      target_beneficiaries: 80,
+      enrolled_beneficiaries: 72,
+      enrollment_percentage: 90.0
+    }
+  ];
+
+  const demoStats = {
+    total_projects: 12,
+    total_budget_allocated: 156000000,
+    total_budget_utilized: 105640000,
+    budget_utilization_percentage: 67.7,
+    total_target_beneficiaries: 3380,
+    total_enrolled_beneficiaries: 2825,
+    by_category: {
+      income_generation: 5,
+      skill_development: 5,
+      infrastructure: 2
+    },
+    by_status: {
+      planned: 1,
+      active: 9,
+      completed: 1,
+      on_hold: 1
+    }
+  };
   
   useEffect(() => {
     fetchProjects();
