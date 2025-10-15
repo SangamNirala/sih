@@ -920,15 +920,13 @@ test_plan:
   current_focus:
     - "AI Natural Language Query Service"
     - "AI Natural Language Query Endpoint"
-    - "AI Query Page Component"
-    - "AI Query Route in App.js"
-    - "AI Query Sidebar Menu Item"
-    - "API Service AI Methods"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
+  - agent: "main"
+    message: "PHASE 4 AI FEATURE 4 - COMPREHENSIVE BACKEND TESTING REQUIRED. The Natural Language Query System (NLQ) backend has been fully implemented with ai_service.py process_natural_language_query() function and POST /api/ai/query endpoint in ai_routes.py. A bug in collection validation was fixed. Backend is running successfully. TESTING REQUIREMENTS: 1) COUNT QUERIES: Test 'How many beneficiaries are registered?', 'How many active projects?', 'How many pending applications?', 2) LIST QUERIES: Test 'Show me beneficiaries in Maharashtra', 'List skill development projects', 'Show me pending applications', 3) ROLE-BASED FILTERING: Verify state_officer can only see their state data, district_officer can only see their district data, 4) RESPONSE STRUCTURE: Verify all fields are present (success, query, answer, data, visualization_suggestion, query_type, collection, mongodb_query, processed_at), 5) AUTHENTICATION: Test 401 response when no token provided, test 403 response for beneficiary role, 6) ERROR HANDLING: Test behavior with invalid queries and complex queries. Please perform thorough testing with multiple query types and user roles to ensure AI query generation, MongoDB execution, and role-based filtering all work correctly."
   - agent: "main"
     message: "Phase 2 Backend implementation completed. Created comprehensive authentication system with auth_routes.py containing 10 endpoints: register, login, refresh, get profile, change password, logout, list users (admin), and get user by ID (admin). All endpoints include proper validation, error handling, audit logging, and role-based access control. JWT tokens configured with 24-hour expiration. Password hashing using bcrypt. Backend testing completed successfully - all endpoints working."
   - agent: "main"
