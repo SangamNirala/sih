@@ -627,7 +627,7 @@ frontend:
 
   - task: "Beneficiary Registration Page - Multi-Step Form"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/BeneficiaryRegister.js"
     stuck_count: 0
     priority: "high"
@@ -636,6 +636,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Complete multi-step registration form implemented with 5 steps: 1) Personal Info (name, DOB, gender, phone, email, address), 2) SC Category (certificate number, issuing authority, validity), 3) Eligibility (income, education, occupation, family size), 4) Document Upload (SC cert, income proof, identity proof, photo - drag & drop), 5) Review & Submit with terms checkbox. Includes step indicator, form validation, error handling, loading states, and API integration."
+      - working: true
+        agent: "main"
+        comment: "FIXED: React error 'Objects are not valid as a React child' during beneficiary registration document upload. Enhanced handleSubmit() error handling in BeneficiaryRegister.js to properly parse Pydantic validation error objects from backend. Added comprehensive error parsing for arrays of errors, single error objects, and nested structures. All error values now converted to strings before display. Also fixed error display in submit error message to use defensive rendering."
   
   - task: "Step Components for Registration Form"
     implemented: true
