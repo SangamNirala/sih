@@ -481,6 +481,11 @@ const BeneficiaryDetails = () => {
               <ProjectRecommendationsTab beneficiaryId={beneficiary.beneficiary_id} />
             )}
 
+            {/* Fraud Detection Tab */}
+            {activeTab === 'fraud_detection' && (
+              <FraudDetectionCard beneficiaryId={beneficiary.beneficiary_id} />
+            )}
+
             {/* Documents Tab */}
             {activeTab === 'documents' && (
               <div className="space-y-6">
