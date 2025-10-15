@@ -171,6 +171,7 @@ const BeneficiaryDetails = () => {
     { id: 'sc_category', label: 'SC Category', icon: FileText },
     { id: 'eligibility', label: 'Eligibility', icon: Briefcase },
     { id: 'ai_assessment', label: 'AI Assessment', icon: CheckCircle },
+    { id: 'recommendations', label: 'Project Recommendations', icon: Lightbulb },
     { id: 'documents', label: 'Documents', icon: Upload },
     { id: 'history', label: 'History', icon: History },
   ];
