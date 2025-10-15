@@ -129,7 +129,9 @@ const BeneficiaryDocumentsTab = ({ beneficiaryId }) => {
       <div className="flex items-center justify-center py-12">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-2" />
-          <p className="text-red-600">{error}</p>
+          <p className="text-red-600">
+            {typeof error === 'string' ? error : JSON.stringify(error)}
+          </p>
         </div>
       </div>
     );
