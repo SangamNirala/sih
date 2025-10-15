@@ -248,7 +248,7 @@ const DocumentUploader = ({ onUpload, beneficiaryId, documentType }) => {
                       {/* Error message */}
                       {(fileData.error || (result && !result.success)) && (
                         <p className="text-xs text-red-600 mt-1">
-                          {fileData.error || result?.error}
+                          {String(fileData.error || result?.error || 'Upload failed')}
                         </p>
                       )}
                     </div>
