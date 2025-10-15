@@ -701,3 +701,62 @@ class AuditLogResponse(BaseModel):
     timestamp: datetime
     ip_address: Optional[str]
     details: Optional[Dict[str, Any]]
+
+# =====================================================
+# REPORTS MODULE - PHASE 8
+# =====================================================
+
+class ReportType(str, Enum):
+    BENEFICIARIES = "beneficiaries"
+    PROJECTS = "projects"
+    APPLICATIONS = "applications"
+    OUTCOMES = "outcomes"
+    FINANCIAL = "financial"
+
+class ReportFormat(str, Enum):
+    PDF = "pdf"
+    EXCEL = "excel"
+    CSV = "csv"
+
+class ReportStatus(str, Enum):
+    PENDING = "pending"
+    GENERATING = "generating"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+class Report(BaseModel):
+    report_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    report_name: str
+    report_type: ReportType
+    format: ReportFormat
+    status: ReportStatus = ReportStatus.PENDING
+    filters: Optional[Dict[str, Any]] = None
+    generated_by: str  # user_id
+    generated_by_name: str
+    generated_by_role: str
+    file_path: Optional[str] = None
+    file_size: Optional[int] = None
+    total_records: Optional[int] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    completed_at: Optional[datetime] = None
+    error_message: Optional[str] = None
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "report_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                "report_name": "Beneficiaries Report - June 2025",
+                "report_type": "beneficiaries",
+                "format": "pdf",
+                "status": "completed",
+                "filters": {"state": "Maharashtra", "status": "active"},
+                "generated_by": "user123",
+                "generated_by_name": "John Doe",
+                "generated_by_role": "state_officer",
+                "file_path": "/app/backend/reports/beneficiaries_20250625_143022.pdf",
+                "file_size": 524288,
+                "total_records": 150,
+                "created_at": "2025-06-25T14:30:22Z",
+                "completed_at": "2025-06-25T14:30:45Z"
+            }
+        }
