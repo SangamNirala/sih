@@ -49,7 +49,7 @@ const Sidebar = () => {
     {
       title: 'Applications',
       path: '/applications',
-      icon: FileText,
+      icon: FileCheck,
       roles: ['central_admin', 'state_officer', 'district_officer', 'field_worker', 'beneficiary'],
     },
     {
