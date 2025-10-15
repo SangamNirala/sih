@@ -225,31 +225,79 @@ class BeneficiaryResponse(BaseModel):
 # 3. PROJECTS COLLECTION
 # =====================================================
 
+class ContactPerson(BaseModel):
+    name: str
+    phone: str
+    email: Optional[str] = None
+
+class EligibilityCriteria(BaseModel):
+    min_age: Optional[int] = None
+    max_age: Optional[int] = None
+    education_level: Optional[str] = None
+    income_threshold: Optional[float] = None
+    other_criteria: Optional[List[str]] = []
+
 class Milestone(BaseModel):
     milestone_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    title: str
-    description: str
+    name: str
+    description: Optional[str] = None
     target_date: date
-    completed: bool = False
-    completed_date: Optional[date] = None
+    completion_date: Optional[date] = None
+    status: MilestoneStatus = MilestoneStatus.PENDING
+    completion_percentage: int = Field(default=0, ge=0, le=100)
+    notes: Optional[str] = None
+
+class Attachment(BaseModel):
+    file_name: str
+    file_url: str
+    uploaded_at: datetime
+
+class ProjectOutcomes(BaseModel):
+    beneficiaries_impacted: Optional[int] = None
+    average_income_increase: Optional[float] = None
+    skills_imparted: Optional[List[str]] = []
+    success_rate: Optional[float] = None
+    sustainability_score: Optional[float] = None
+    notes: Optional[str] = None
 
 class Project(BaseModel):
     project_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     project_name: str
+    project_code: Optional[str] = None
     category: ProjectCategory
     description: str
-    budget_allocated: float
-    budget_utilized: float = 0.0
+    objectives: Optional[List[str]] = []
     state: str
     district: str
+    block: Optional[str] = None
+    villages_covered: Optional[List[str]] = []
+    budget_allocated: float
+    budget_utilized: float = 0.0
+    budget_utilization_percentage: Optional[float] = 0.0
+    funding_source: Optional[str] = None
     start_date: date
     end_date: date
+    actual_start_date: Optional[date] = None
+    actual_end_date: Optional[date] = None
+    duration_months: Optional[float] = None
     target_beneficiaries: int
     enrolled_beneficiaries: int = 0
+    enrollment_percentage: Optional[float] = 0.0
+    eligible_criteria: Optional[EligibilityCriteria] = None
     status: ProjectStatus = ProjectStatus.PLANNED
+    status_reason: Optional[str] = None
     milestones: List[Milestone] = []
-    created_by: str  # User ID
+    project_manager_id: Optional[str] = None
+    project_manager_name: Optional[str] = None
+    implementing_agency: Optional[str] = None
+    contact_person: Optional[ContactPerson] = None
+    created_by: str
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_by: str
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    tags: Optional[List[str]] = []
+    attachments: Optional[List[Attachment]] = []
+    outcomes: Optional[ProjectOutcomes] = None
 
     class Config:
         json_schema_extra = {
@@ -267,16 +315,67 @@ class Project(BaseModel):
         }
 
 class ProjectCreate(BaseModel):
-    project_name: str
+    project_name: str = Field(..., min_length=3, max_length=200)
+    project_code: Optional[str] = None
     category: ProjectCategory
-    description: str
-    budget_allocated: float
+    description: str = Field(..., min_length=10, max_length=2000)
+    objectives: Optional[List[str]] = []
     state: str
     district: str
+    block: Optional[str] = None
+    villages_covered: Optional[List[str]] = []
+    budget_allocated: float = Field(..., gt=0)
+    funding_source: Optional[str] = None
     start_date: date
     end_date: date
-    target_beneficiaries: int
-    milestones: Optional[List[Milestone]] = []
+    target_beneficiaries: int = Field(..., gt=0)
+    eligible_criteria: Optional[EligibilityCriteria] = None
+    project_manager_id: Optional[str] = None
+    implementing_agency: Optional[str] = None
+    contact_person: Optional[ContactPerson] = None
+    tags: Optional[List[str]] = []
+    
+    @validator('end_date')
+    def end_date_after_start(cls, v, values):
+        if 'start_date' in values and v <= values['start_date']:
+            raise ValueError('end_date must be after start_date')
+        return v
+
+class ProjectUpdate(BaseModel):
+    project_name: Optional[str] = Field(None, min_length=3, max_length=200)
+    description: Optional[str] = Field(None, min_length=10, max_length=2000)
+    objectives: Optional[List[str]] = None
+    budget_allocated: Optional[float] = Field(None, gt=0)
+    budget_utilized: Optional[float] = Field(None, ge=0)
+    funding_source: Optional[str] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    actual_start_date: Optional[date] = None
+    actual_end_date: Optional[date] = None
+    target_beneficiaries: Optional[int] = Field(None, gt=0)
+    enrolled_beneficiaries: Optional[int] = Field(None, ge=0)
+    eligible_criteria: Optional[EligibilityCriteria] = None
+    status: Optional[ProjectStatus] = None
+    status_reason: Optional[str] = None
+    project_manager_id: Optional[str] = None
+    implementing_agency: Optional[str] = None
+    contact_person: Optional[ContactPerson] = None
+    tags: Optional[List[str]] = None
+    outcomes: Optional[ProjectOutcomes] = None
+
+class MilestoneCreate(BaseModel):
+    name: str = Field(..., min_length=3, max_length=200)
+    description: Optional[str] = None
+    target_date: date
+    
+class MilestoneUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=3, max_length=200)
+    description: Optional[str] = None
+    target_date: Optional[date] = None
+    completion_date: Optional[date] = None
+    status: Optional[MilestoneStatus] = None
+    completion_percentage: Optional[int] = Field(None, ge=0, le=100)
+    notes: Optional[str] = None
 
 class ProjectResponse(BaseModel):
     project_id: str
