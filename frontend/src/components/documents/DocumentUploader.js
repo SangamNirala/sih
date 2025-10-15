@@ -139,21 +139,44 @@ const DocumentUploader = ({ onUpload, beneficiaryId, documentType }) => {
         // Handle different error formats
         if (error.response?.data?.detail) {
           const detail = error.response.data.detail;
-          // If detail is an array of validation errors
+          
+          // If detail is an array of validation errors (Pydantic format)
           if (Array.isArray(detail)) {
             errorMessage = detail.map(err => {
               if (typeof err === 'object' && err.msg) {
-                return `${err.loc?.join('.')} : ${err.msg}`;
+                // Extract field name and error message from Pydantic error
+                const field = err.loc ? err.loc.filter(l => l !== 'body').join('.') : 'field';
+                return `${field}: ${err.msg}`;
               }
               return String(err);
             }).join('; ');
-          } else if (typeof detail === 'string') {
+          } 
+          // If detail is a single validation error object
+          else if (typeof detail === 'object' && detail !== null) {
+            if (detail.msg) {
+              // Single Pydantic validation error
+              const field = detail.loc ? detail.loc.filter(l => l !== 'body').join('.') : 'field';
+              errorMessage = `${field}: ${detail.msg}`;
+            } else {
+              // Try to extract meaningful message from object
+              errorMessage = detail.message || detail.error || JSON.stringify(detail);
+            }
+          } 
+          // If detail is a string
+          else if (typeof detail === 'string') {
             errorMessage = detail;
-          } else if (typeof detail === 'object') {
-            errorMessage = JSON.stringify(detail);
+          }
+          // Fallback for other types
+          else {
+            errorMessage = String(detail);
           }
         } else if (error.message) {
           errorMessage = error.message;
+        }
+        
+        // Ensure errorMessage is always a string
+        if (typeof errorMessage !== 'string') {
+          errorMessage = 'Upload failed: ' + String(errorMessage);
         }
         
         setUploadResults(prev => ({
