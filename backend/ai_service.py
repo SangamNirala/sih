@@ -113,12 +113,39 @@ def calculate_age(date_of_birth: str) -> int:
         Age in years
     """
     try:
-        dob = parser.parse(date_of_birth)
-        today = datetime.now(timezone.utc)
+        # Handle empty or None values
+        if not date_of_birth:
+            return 0
+        
+        # Parse date of birth - handle both string and date object
+        if isinstance(date_of_birth, str):
+            dob = parser.parse(date_of_birth)
+        elif isinstance(date_of_birth, datetime):
+            dob = date_of_birth
+        elif isinstance(date_of_birth, date):
+            dob = datetime.combine(date_of_birth, datetime.min.time())
+        else:
+            logger.error(f"Invalid date_of_birth type: {type(date_of_birth)}")
+            return 0
+        
+        # Remove timezone info for consistent calculation
+        if dob.tzinfo is not None:
+            dob = dob.replace(tzinfo=None)
+        
+        # Use naive datetime for today
+        today = datetime.now()
+        
+        # Calculate age using relativedelta
         age = relativedelta(today, dob).years
+        
+        # Validate age is reasonable (0-120)
+        if age < 0 or age > 120:
+            logger.warning(f"Calculated age {age} is out of reasonable range for DOB: {date_of_birth}")
+            return 0
+            
         return age
     except Exception as e:
-        logger.error(f"Error calculating age: {e}")
+        logger.error(f"Error calculating age from DOB '{date_of_birth}': {e}")
         return 0
 
 
