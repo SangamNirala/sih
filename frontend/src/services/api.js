@@ -316,7 +316,7 @@ export const applicationsAPI = {
    * Submit new application
    */
   submit: async (data) => {
-    const response = await api.post('/api/applications/submit', data);
+    const response = await api.post('/applications/submit', data);
     return response.data;
   },
 
@@ -324,7 +324,7 @@ export const applicationsAPI = {
    * List applications with filters
    */
   list: async (params = {}) => {
-    const response = await api.get('/api/applications', { params });
+    const response = await api.get('/applications', { params });
     return response.data;
   },
 
@@ -332,7 +332,7 @@ export const applicationsAPI = {
    * Get application by ID
    */
   getById: async (id) => {
-    const response = await api.get(`/api/applications/${id}`);
+    const response = await api.get(`/applications/${id}`);
     return response.data;
   },
 
@@ -340,7 +340,7 @@ export const applicationsAPI = {
    * Update application status
    */
   updateStatus: async (id, data) => {
-    const response = await api.put(`/api/applications/${id}/status`, data);
+    const response = await api.put(`/applications/${id}/status`, data);
     return response.data;
   },
 
@@ -348,7 +348,7 @@ export const applicationsAPI = {
    * Add comment to application
    */
   addComment: async (id, comment) => {
-    const response = await api.post(`/api/applications/${id}/comment`, { comment });
+    const response = await api.post(`/applications/${id}/comment`, { comment });
     return response.data;
   },
 
@@ -356,7 +356,7 @@ export const applicationsAPI = {
    * Approve application
    */
   approve: async (id, notes = null) => {
-    const response = await api.post(`/api/applications/${id}/approve`, { notes });
+    const response = await api.post(`/applications/${id}/approve`, { notes });
     return response.data;
   },
 
@@ -364,7 +364,7 @@ export const applicationsAPI = {
    * Reject application
    */
   reject: async (id, reason) => {
-    const response = await api.post(`/api/applications/${id}/reject`, { reason });
+    const response = await api.post(`/applications/${id}/reject`, { reason });
     return response.data;
   },
 
@@ -372,7 +372,7 @@ export const applicationsAPI = {
    * Get application statistics
    */
   getStats: async () => {
-    const response = await api.get('/api/applications/stats/summary');
+    const response = await api.get('/applications/stats/summary');
     return response.data;
   },
 };
