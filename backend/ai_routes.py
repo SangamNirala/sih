@@ -375,6 +375,7 @@ async def verify_document_endpoint(
         
         # Log action
         await audit_logs_collection.insert_one({
+            "log_id": str(uuid.uuid4()),
             "user_id": current_user["user_id"],
             "action": "AI_DOCUMENT_VERIFICATION",
             "entity_type": "document",
