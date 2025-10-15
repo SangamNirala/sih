@@ -283,6 +283,12 @@ const Reports = () => {
   const handleDeleteReport = async (reportId) => {
     if (!window.confirm('Are you sure you want to delete this report?')) return;
 
+    // In demo mode, just remove from the list
+    if (demoMode) {
+      setReports(reports.filter(r => r.report_id !== reportId));
+      return;
+    }
+
     try {
       await reportsAPI.delete(reportId);
       setReports(reports.filter(r => r.report_id !== reportId));
