@@ -294,7 +294,9 @@ const BeneficiaryRegister = () => {
           {/* Error Message */}
           {errors.submit && (
             <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-sm text-red-800">{errors.submit}</p>
+              <p className="text-sm text-red-800">
+                {typeof errors.submit === 'string' ? errors.submit : JSON.stringify(errors.submit)}
+              </p>
             </div>
           )}
 
