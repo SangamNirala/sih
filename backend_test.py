@@ -15,9 +15,13 @@ from typing import Dict, Optional, List
 BACKEND_URL = "https://model-not-found.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
-# Existing test user credentials (from review request)
-EXISTING_ADMIN_EMAIL = "admin.py@test.com"
-EXISTING_ADMIN_PASSWORD = "admin123"
+# Test user credentials - try multiple options
+ADMIN_CREDENTIALS = [
+    {"email": "admin.py@test.com", "password": "admin123"},
+    {"email": "admin@pmajay.gov.in", "password": "Admin@123"},
+    {"email": "central.admin@pmajay.gov.in", "password": "Admin@123"},
+    {"email": "test.admin@pmajay.gov.in", "password": "TestAdmin@123"}
+]
 EXISTING_BENEFICIARY_ID = "499ddf97-2a87-42eb-b1e1-53964a7fa17d"
 
 class ComprehensiveBeneficiaryTestSuite:
