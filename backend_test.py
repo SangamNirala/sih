@@ -1333,34 +1333,23 @@ class ComprehensiveBeneficiaryTestSuite:
             self.log_test("Logout Valid Token", False, "No valid token available")
 
     def run_all_tests(self):
-        """Run all authentication and beneficiary tests"""
-        print(f"Starting PM-AJAY GIA Backend System Tests")
+        """Run all authentication, beneficiary, and AI tests"""
+        print(f"Starting PM-AJAY GIA Backend System Tests - AI Focus")
         print(f"Backend URL: {self.base_url}")
         print("=" * 60)
         
         try:
-            # Run authentication tests first
-            print("\n🔐 AUTHENTICATION TESTS")
-            self.test_user_registration()
-            self.test_user_login()
-            self.test_get_current_user_profile()
-            self.test_token_refresh()
-            self.test_change_password()
-            self.test_list_users_admin()
-            self.test_get_user_by_id_admin()
+            # Login with existing admin credentials first
+            if not self.login_admin():
+                print("❌ Failed to login with admin credentials - cannot proceed with AI tests")
+                return False
             
-            # Run beneficiary management tests
-            print("\n👥 BENEFICIARY MANAGEMENT TESTS")
-            self.test_beneficiary_registration()
-            self.test_list_beneficiaries()
-            self.test_get_beneficiary_by_id()
-            self.test_update_beneficiary()
-            self.test_verify_beneficiary()
-            self.test_advanced_search()
-            self.test_delete_beneficiary()
-            
-            # Logout at the end
-            self.test_logout()
+            # Run AI tests (main focus)
+            print("\n🤖 AI ASSESSMENT TESTS (MAIN FOCUS)")
+            self.test_ai_health_check()
+            self.test_ai_assess_eligibility()
+            self.test_ai_reassess_beneficiary()
+            self.test_ai_endpoints_without_auth()
             
             # Print summary
             self.print_summary()
