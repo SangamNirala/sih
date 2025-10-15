@@ -144,6 +144,27 @@ const BeneficiaryDetails = () => {
     }
   };
 
+  // Batch document verification
+  const [batchVerifying, setBatchVerifying] = useState(false);
+
+  const handleBatchVerify = async () => {
+    try {
+      setBatchVerifying(true);
+      const response = await aiAPI.batchVerifyDocuments(id);
+      
+      const message = `Batch verification completed!\n\nTotal: ${response.summary.total_documents}\nVerified: ${response.summary.verified}\nFlagged: ${response.summary.flagged}\nErrors: ${response.summary.errors}`;
+      alert(message);
+      
+      // Refresh beneficiary data
+      fetchBeneficiary();
+    } catch (error) {
+      console.error('Batch verification error:', error);
+      alert(error.response?.data?.detail || 'Failed to verify documents');
+    } finally {
+      setBatchVerifying(false);
+    }
+  };
+
   const tabs = [
     { id: 'personal', label: 'Personal Info', icon: User },
     { id: 'sc_category', label: 'SC Category', icon: FileText },
