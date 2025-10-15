@@ -17,7 +17,8 @@ from database import (
     documents_collection,
     progress_tracking_collection,
     financial_tracking_collection,
-    audit_logs_collection
+    audit_logs_collection,
+    reports_collection
 )
 from models import (
     UserRole,
