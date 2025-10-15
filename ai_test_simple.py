@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 
 # Configuration
-BACKEND_URL = "https://career-finder-39.preview.emergentagent.com/api"
+BACKEND_URL = "https://gia-nlq-system.preview.emergentagent.com/api"
 HEADERS = {"Content-Type": "application/json"}
 
 def test_ai_functionality():
