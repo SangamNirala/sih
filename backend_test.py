@@ -1088,6 +1088,224 @@ class ComprehensiveBeneficiaryTestSuite:
                 except Exception as e:
                     self.log_test("Delete Beneficiary District Officer", False, f"Exception: {str(e)}")
 
+    def test_ai_health_check(self):
+        """Test AI health check endpoint"""
+        print("\n=== Testing AI Health Check ===")
+        
+        try:
+            response = self.make_request("GET", "/ai/health")
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("status") == "healthy" and "gemini-2.0-flash-exp" in data.get("configured_model", ""):
+                    self.log_test("AI Health Check", True, 
+                                f"AI service healthy with Gemini 2.0 Flash model: {data.get('configured_model')}")
+                else:
+                    self.log_test("AI Health Check", False, 
+                                f"AI service status: {data.get('status')}, model: {data.get('configured_model')}", data)
+            else:
+                self.log_test("AI Health Check", False, 
+                            f"Health check failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("AI Health Check", False, f"Exception: {str(e)}")
+
+    def test_ai_assess_eligibility(self):
+        """Test AI eligibility assessment endpoint"""
+        print("\n=== Testing AI Eligibility Assessment ===")
+        
+        if not self.admin_token:
+            self.log_test("AI Assessment - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Create a test beneficiary for AI assessment
+        beneficiary_data = {
+            "personal_info": {
+                "name": "Priya Sharma",
+                "father_name": "Ram Sharma", 
+                "dob": "1990-05-15",
+                "gender": "female",
+                "phone": "+919876543230",
+                "email": "priya.sharma@example.com",
+                "address": "Village Khandwa, Block Tehsil, District Indore, Madhya Pradesh"
+            },
+            "sc_category_details": {
+                "certificate_number": "MP/SC/2024/56789",
+                "issuing_authority": "District Magistrate, Indore",
+                "validity": "2029-12-31"
+            },
+            "eligibility_info": {
+                "income": 120000.0,
+                "education": "12th Pass",
+                "occupation": "Daily Wage Worker",
+                "family_size": 4
+            },
+            "state": "Madhya Pradesh",
+            "district": "Indore"
+        }
+        
+        # First register the beneficiary
+        try:
+            response = self.make_request("POST", "/beneficiaries/register", 
+                                      beneficiary_data, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 201:
+                data = response.json()
+                self.test_beneficiary_id = data["beneficiary"]["beneficiary_id"]
+                self.log_test("Create Test Beneficiary for AI", True, 
+                            f"Created beneficiary {self.test_beneficiary_id} for AI testing")
+            else:
+                self.log_test("Create Test Beneficiary for AI", False, 
+                            f"Failed to create test beneficiary: {response.status_code}")
+                return
+        except Exception as e:
+            self.log_test("Create Test Beneficiary for AI", False, f"Exception: {str(e)}")
+            return
+        
+        # Test Case 2: Assess eligibility using beneficiary_id
+        if self.test_beneficiary_id:
+            assessment_request = {
+                "beneficiary_id": self.test_beneficiary_id
+            }
+            
+            try:
+                response = self.make_request("POST", "/ai/assess-eligibility", 
+                                          assessment_request, 
+                                          auth_token=self.admin_token)
+                if response.status_code == 200:
+                    data = response.json()
+                    assessment = data.get("assessment", {})
+                    if "score" in assessment and "eligible" in assessment:
+                        score = assessment["score"]
+                        eligible = assessment["eligible"]
+                        model_used = assessment.get("model_used", "unknown")
+                        self.log_test("AI Assessment by Beneficiary ID", True, 
+                                    f"Assessment successful - Score: {score}, Eligible: {eligible}, Model: {model_used}")
+                    else:
+                        self.log_test("AI Assessment by Beneficiary ID", False, 
+                                    "Missing score or eligible in assessment", data)
+                else:
+                    self.log_test("AI Assessment by Beneficiary ID", False, 
+                                f"Assessment failed with status {response.status_code}", 
+                                response.json() if response.content else {})
+            except Exception as e:
+                self.log_test("AI Assessment by Beneficiary ID", False, f"Exception: {str(e)}")
+        
+        # Test Case 3: Assess eligibility using direct beneficiary data
+        assessment_request_direct = {
+            "beneficiary_data": beneficiary_data
+        }
+        
+        try:
+            response = self.make_request("POST", "/ai/assess-eligibility", 
+                                      assessment_request_direct, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                assessment = data.get("assessment", {})
+                if "score" in assessment and "eligible" in assessment:
+                    score = assessment["score"]
+                    eligible = assessment["eligible"]
+                    self.log_test("AI Assessment by Direct Data", True, 
+                                f"Direct assessment successful - Score: {score}, Eligible: {eligible}")
+                else:
+                    self.log_test("AI Assessment by Direct Data", False, 
+                                "Missing score or eligible in assessment", data)
+            else:
+                self.log_test("AI Assessment by Direct Data", False, 
+                            f"Direct assessment failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("AI Assessment by Direct Data", False, f"Exception: {str(e)}")
+
+    def test_ai_reassess_beneficiary(self):
+        """Test AI reassessment endpoint - this was the failing endpoint for the user"""
+        print("\n=== Testing AI Reassessment (Previously Failing Endpoint) ===")
+        
+        if not self.admin_token:
+            self.log_test("AI Reassessment - No Token", False, "No admin token available")
+            return
+        
+        # Use existing beneficiary ID or the test beneficiary we created
+        beneficiary_id = self.test_beneficiary_id or EXISTING_BENEFICIARY_ID
+        
+        if not beneficiary_id:
+            self.log_test("AI Reassessment - No Beneficiary", False, "No beneficiary ID available for testing")
+            return
+        
+        try:
+            response = self.make_request("POST", f"/ai/reassess/{beneficiary_id}", 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                assessment = data.get("assessment", {})
+                if "score" in assessment and "eligible" in assessment:
+                    score = assessment["score"]
+                    eligible = assessment["eligible"]
+                    model_used = assessment.get("model_used", "unknown")
+                    self.log_test("AI Reassessment", True, 
+                                f"Reassessment successful - Score: {score}, Eligible: {eligible}, Model: {model_used}")
+                    
+                    # Verify no 404 model errors occurred
+                    if "gemini-2.0" in model_used:
+                        self.log_test("Gemini 2.0 Model Working", True, 
+                                    "Gemini 2.0 Flash model working correctly, no 404 errors")
+                    else:
+                        self.log_test("Gemini 2.0 Model Working", False, 
+                                    f"Expected Gemini 2.0 model but got: {model_used}")
+                else:
+                    self.log_test("AI Reassessment", False, 
+                                "Missing score or eligible in reassessment", data)
+            elif response.status_code == 404 and "models/gemini-1.5-pro" in str(response.content):
+                self.log_test("AI Reassessment", False, 
+                            "CRITICAL: Still getting 404 model error for gemini-1.5-pro - model upgrade failed!")
+            else:
+                self.log_test("AI Reassessment", False, 
+                            f"Reassessment failed with status {response.status_code}", 
+                            response.json() if response.content else {})
+        except Exception as e:
+            self.log_test("AI Reassessment", False, f"Exception: {str(e)}")
+
+    def test_ai_endpoints_without_auth(self):
+        """Test AI endpoints without authentication (should fail)"""
+        print("\n=== Testing AI Endpoints Without Authentication ===")
+        
+        # Test Case 1: Health check without auth (should work)
+        try:
+            response = self.make_request("GET", "/ai/health")
+            if response.status_code == 200:
+                self.log_test("AI Health Check No Auth", True, 
+                            "Health check works without authentication (as expected)")
+            else:
+                self.log_test("AI Health Check No Auth", False, 
+                            f"Health check failed: {response.status_code}")
+        except Exception as e:
+            self.log_test("AI Health Check No Auth", False, f"Exception: {str(e)}")
+        
+        # Test Case 2: Assessment without auth (should fail)
+        try:
+            response = self.make_request("POST", "/ai/assess-eligibility", 
+                                      {"beneficiary_data": {}})
+            if response.status_code == 401:
+                self.log_test("AI Assessment No Auth", True, 
+                            "Correctly rejected assessment without authentication")
+            else:
+                self.log_test("AI Assessment No Auth", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("AI Assessment No Auth", False, f"Exception: {str(e)}")
+        
+        # Test Case 3: Reassessment without auth (should fail)
+        try:
+            response = self.make_request("POST", "/ai/reassess/test-id")
+            if response.status_code == 401:
+                self.log_test("AI Reassessment No Auth", True, 
+                            "Correctly rejected reassessment without authentication")
+            else:
+                self.log_test("AI Reassessment No Auth", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("AI Reassessment No Auth", False, f"Exception: {str(e)}")
+
     def test_logout(self):
         """Test logout endpoint"""
         print("\n=== Testing Logout ===")
