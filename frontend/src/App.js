@@ -124,6 +124,16 @@ function App() {
             }
           />
 
+          {/* AI Query Route */}
+          <Route
+            path="/ai-query"
+            element={
+              <ProtectedRoute roles={['central_admin', 'state_officer', 'district_officer', 'field_worker']}>
+                <AIQuery />
+              </ProtectedRoute>
+            }
+          />
+
           {/* Reports Route */}
           <Route
             path="/reports"
