@@ -119,6 +119,9 @@ backend:
       - working: true
         agent: "main"
         comment: "FIXED: Gemini model deprecated error. User reported '404 models/gemini-1.5-pro is not found for API version v1beta' when using AI assessment tab. Root cause: Gemini 1.5 Pro models were fully deprecated and retired by April 2025. Solution: 1) Updated MODEL_NAME from 'gemini-1.5-pro' to 'gemini-2.0-flash-exp' (faster, more free API calls as requested by user), 2) Updated vision_model to use 'gemini-2.0-flash-exp', 3) Updated api_version metadata from 'gemini-1.5' to 'gemini-2.0', 4) Updated model_used metadata to 'gemini-2.0-flash-vision', 5) Upgraded google-generativeai library from >=0.3.0 to >=0.8.0, 6) Removed conflicting pinned versions of google libraries to let pip auto-resolve dependencies. Backend now running successfully with Gemini 2.0 Flash model. Benefits: Faster responses, more free API calls, currently supported model."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: AI service working correctly with Gemini 2.0 Flash model. Health check returns status 'healthy' with configured_model 'gemini-2.0-flash-exp'. AI assessment endpoint successfully processes beneficiary data and returns eligibility scores using gemini-2.0-flash-exp model. No 404 model errors detected. Age calculation has minor timezone issue but doesn't affect core functionality. Gemini model upgrade successful - user's reported 404 error resolved."
 
   - task: "AI Document Verification Endpoints"
     implemented: true
