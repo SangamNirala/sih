@@ -740,5 +740,261 @@ def check_data_consistency(extracted_data: Dict, expected_data: Dict) -> Dict[st
     }
 
 
+def format_beneficiary_profile_for_recommendations(beneficiary_data: Dict) -> str:
+    """
+    Format beneficiary profile for project recommendations AI prompt
+    
+    Args:
+        beneficiary_data: Complete beneficiary data dictionary
+    
+    Returns:
+        Formatted string with beneficiary details for AI analysis
+    """
+    personal = beneficiary_data.get("personal_info", {})
+    sc_details = beneficiary_data.get("sc_category_details", {})
+    eligibility = beneficiary_data.get("eligibility_info", {})
+    
+    age = calculate_age(personal.get("dob", ""))
+    
+    profile = f"""
+BENEFICIARY PROFILE FOR PROJECT MATCHING:
+
+Personal Details:
+- Name: {personal.get('name', 'N/A')}
+- Age: {age} years
+- Gender: {personal.get('gender', 'N/A')}
+- Location: {beneficiary_data.get('district', 'N/A')}, {beneficiary_data.get('state', 'N/A')}
+
+Education & Skills:
+- Education Level: {eligibility.get('education', 'N/A')}
+- Current Occupation: {eligibility.get('occupation', 'N/A')}
+
+Economic Status:
+- Annual Income: ₹{eligibility.get('income', 0):,}
+- Family Size: {eligibility.get('family_size', 'N/A')} members
+
+Eligibility:
+- SC Certificate: Valid (Number: {sc_details.get('certificate_number', 'N/A')})
+- AI Eligibility Score: {beneficiary_data.get('ai_eligibility_score', 'Not assessed')}/100
+"""
+    return profile.strip()
+
+
+def format_projects_for_recommendations(projects: list) -> str:
+    """
+    Format available projects for project recommendations AI prompt
+    
+    Args:
+        projects: List of project dictionaries
+    
+    Returns:
+        Formatted string with project details for AI analysis
+    """
+    formatted = "AVAILABLE GIA PROJECTS:\n\n"
+    
+    for idx, project in enumerate(projects, 1):
+        formatted += f"""
+Project {idx}:
+- ID: {project.get('project_id')}
+- Name: {project.get('project_name')}
+- Category: {project.get('category', 'N/A')}
+- Description: {project.get('description', 'N/A')}
+- Location: {project.get('district', 'Any')}, {project.get('state', 'Any')}
+- Budget: ₹{project.get('budget_allocated', 0):,}
+- Status: {project.get('status', 'N/A')}
+- Target Beneficiaries: {project.get('target_beneficiaries', 'N/A')}
+- Enrolled: {project.get('enrolled_beneficiaries', 0)}
+- Duration: {project.get('start_date', 'TBD')} to {project.get('end_date', 'TBD')}
+
+"""
+    return formatted.strip()
+
+
+async def recommend_projects_for_beneficiary(
+    beneficiary_data: Dict[str, Any],
+    available_projects: list,
+    top_n: int = 10
+) -> Dict[str, Any]:
+    """
+    Recommend suitable GIA projects for a beneficiary using AI
+    
+    Analyzes beneficiary profile and matches with suitable government income generation
+    projects based on skills, location, education, and other factors.
+    
+    Args:
+        beneficiary_data: Complete beneficiary profile
+        available_projects: List of available projects
+        top_n: Number of top recommendations to return (default 10)
+    
+    Returns:
+        Dictionary containing:
+        - recommendations: List of recommended projects with scores and reasoning
+        - analysis_summary: Overall analysis
+        - recommendation_strategy: How AI approached the matching
+        - risk_factors: Potential challenges
+        - support_needed: Support beneficiary needs
+    
+    Raises:
+        Exception: If AI recommendation fails
+    """
+    try:
+        logger.info(f"Starting project recommendations for beneficiary, analyzing {len(available_projects)} projects")
+        
+        # Format data for AI
+        formatted_profile = format_beneficiary_profile_for_recommendations(beneficiary_data)
+        formatted_projects = format_projects_for_recommendations(available_projects)
+        
+        # Construct the AI prompt
+        prompt = f"""
+You are an expert AI advisor for the PM-AJAY GIA (Pradhan Mantri Antyodaya Jan Jyoti - Gainful Income Augmentation) scheme. Your task is to recommend the most suitable income generation and skill development projects for a specific beneficiary.
+
+{formatted_profile}
+
+---
+
+{formatted_projects}
+
+---
+
+**YOUR TASK:**
+
+Analyze the beneficiary profile and recommend the TOP 5-10 most suitable projects from the available list above.
+
+**MATCHING CRITERIA:**
+
+1. **Geographic Compatibility (20 points):**
+   - Is project available in beneficiary's location?
+   - Proximity and accessibility
+   - Local implementation capacity
+
+2. **Skills & Education Match (25 points):**
+   - Does beneficiary have required skills or can be trained?
+   - Education level appropriate for project complexity
+   - Prior experience alignment
+
+3. **Economic Impact Potential (20 points):**
+   - Expected income increase for this beneficiary
+   - Sustainability of income generation
+   - Return on investment for beneficiary
+
+4. **Feasibility (15 points):**
+   - Can beneficiary realistically participate given family obligations?
+   - Time commitment compatible with current occupation
+   - Physical and resource requirements manageable
+
+5. **Category Appropriateness (10 points):**
+   - Income generation vs skill development based on needs
+   - Project type matches beneficiary aspirations
+   - Alignment with beneficiary's demographic
+
+6. **Project Availability (10 points):**
+   - Enrollment capacity available
+   - Project timeline suitable
+   - Budget availability
+
+**SCORING:**
+- Calculate match score out of 100 for each project
+- Only recommend projects with score >= 50
+- Rank projects by match score (highest first)
+
+**OUTPUT FORMAT (JSON only):**
+
+```json
+{{
+  "recommendations": [
+    {{
+      "project_id": "uuid",
+      "project_name": "Project name",
+      "match_score": 85,
+      "reasoning": "Detailed explanation of why this project is suitable (2-3 sentences)",
+      "expected_outcome": "Expected benefit for beneficiary (income increase, skill gained, etc.)",
+      "compatibility_factors": {{
+        "geographic": 20,
+        "skills_education": 22,
+        "economic_impact": 18,
+        "feasibility": 13,
+        "category_fit": 8,
+        "availability": 4
+      }},
+      "implementation_considerations": "Any special notes or requirements for this beneficiary",
+      "alternative_options": "If project not immediately available, what alternatives exist"
+    }}
+  ],
+  "analysis_summary": "Overall assessment of beneficiary's suitability for GIA projects",
+  "recommendation_strategy": "How you approached the matching process",
+  "risk_factors": ["Any factors that might affect success"],
+  "support_needed": ["What support beneficiary needs to succeed in recommended projects"]
+}}
+```
+
+**IMPORTANT:**
+- Be realistic and practical in recommendations
+- Consider beneficiary's actual circumstances
+- Prioritize projects with highest success probability
+- Provide actionable, detailed reasoning
+- Return ONLY valid JSON, no additional text
+"""
+
+        # Call Gemini API
+        logger.info("Calling Gemini API for project recommendations")
+        response = model.generate_content(
+            prompt,
+            generation_config={
+                "temperature": 0.4,  # Balanced between creativity and consistency
+                "top_p": 0.9,
+                "top_k": 40,
+                "max_output_tokens": 3072,  # More tokens for detailed recommendations
+            }
+        )
+        
+        # Extract response text
+        response_text = response.text.strip()
+        logger.info(f"Received AI recommendations response: {response_text[:200]}...")
+        
+        # Parse JSON response
+        if response_text.startswith("```json"):
+            response_text = response_text.replace("```json", "").replace("```", "").strip()
+        elif response_text.startswith("```"):
+            response_text = response_text.replace("```", "").strip()
+        
+        recommendations = json.loads(response_text)
+        
+        # Add metadata
+        recommendations["generated_at"] = datetime.now(timezone.utc).isoformat()
+        recommendations["model_used"] = MODEL_NAME
+        recommendations["beneficiary_id"] = beneficiary_data.get("beneficiary_id")
+        recommendations["projects_analyzed"] = len(available_projects)
+        
+        # Ensure recommendations is a list
+        if "recommendations" not in recommendations:
+            recommendations["recommendations"] = []
+        
+        # Limit to top_n
+        recommendations["recommendations"] = recommendations["recommendations"][:top_n]
+        
+        logger.info(f"Project recommendations complete. Generated {len(recommendations['recommendations'])} recommendations")
+        
+        return recommendations
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse AI recommendations as JSON: {e}")
+        logger.error(f"Response text: {response_text}")
+        raise Exception(f"AI returned invalid JSON: {str(e)}")
+    
+    except Exception as e:
+        logger.error(f"Error in project recommendations: {str(e)}")
+        raise Exception(f"Project recommendations failed: {str(e)}")
+
+
 # Export functions
-__all__ = ["assess_eligibility", "verify_document", "calculate_age", "format_beneficiary_for_ai", "build_document_verification_prompt", "check_data_consistency"]
+__all__ = [
+    "assess_eligibility", 
+    "verify_document", 
+    "calculate_age", 
+    "format_beneficiary_for_ai", 
+    "build_document_verification_prompt", 
+    "check_data_consistency",
+    "recommend_projects_for_beneficiary",
+    "format_beneficiary_profile_for_recommendations",
+    "format_projects_for_recommendations"
+]
