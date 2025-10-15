@@ -49,6 +49,7 @@ const Analytics = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [period, setPeriod] = useState('30d');
+  const [demoMode, setDemoMode] = useState(false);
   
   // State for different analytics data
   const [overview, setOverview] = useState(null);
@@ -56,6 +57,261 @@ const Analytics = () => {
   const [projectsAnalytics, setProjectsAnalytics] = useState(null);
   const [trends, setTrends] = useState(null);
   const [aiInsights, setAIInsights] = useState(null);
+
+  // Demo data for showcase
+  const demoData = {
+    overview: {
+      user_role: 'central_admin',
+      user_name: user?.name || 'Demo User',
+      generated_at: new Date().toISOString(),
+      beneficiaries: {
+        total: 12547,
+        verified: 10234,
+        by_status: {
+          active: 9856,
+          inactive: 1245,
+          completed: 1446
+        },
+        by_verification: {
+          verified: 10234,
+          pending: 1890,
+          rejected: 423
+        },
+        avg_ai_score: 78.5
+      },
+      projects: {
+        total: 156,
+        active: 89,
+        by_category: {
+          income_generation: 67,
+          skill_development: 52,
+          infrastructure: 37
+        },
+        by_status: {
+          planned: 23,
+          active: 89,
+          completed: 38,
+          on_hold: 6
+        },
+        budget: {
+          allocated: 450000000,
+          utilized: 342000000,
+          utilization_rate: 76.0
+        }
+      },
+      applications: {
+        total: 15678,
+        pending_actions: 234,
+        approved: 12456,
+        by_status: {
+          submitted: 145,
+          ai_eligible: 89,
+          field_verification: 67,
+          district_review: 45,
+          state_approval: 23,
+          approved: 12456,
+          rejected: 2853
+        },
+        success_rate: 81.4
+      },
+      documents: {
+        total: 48567,
+        by_verification: {
+          verified: 38234,
+          pending: 7823,
+          flagged: 1234,
+          rejected: 1276
+        }
+      },
+      role_metrics: {
+        states_covered: 28,
+        districts_covered: 456,
+        total_budget_crores: 450
+      }
+    },
+    beneficiariesAnalytics: {
+      period: period,
+      summary: {
+        total: 12547,
+        active: 9856,
+        verified: 10234,
+        verification_rate: 81.6
+      },
+      registration_trend: Array.from({ length: 30 }, (_, i) => ({
+        date: new Date(Date.now() - (29 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        count: Math.floor(Math.random() * 50) + 150
+      })),
+      gender_distribution: [
+        { gender: 'Male', count: 6234 },
+        { gender: 'Female', count: 5890 },
+        { gender: 'Other', count: 423 }
+      ],
+      age_distribution: [
+        { age_range: '18-25', count: 2345 },
+        { age_range: '26-35', count: 4567 },
+        { age_range: '36-45', count: 3456 },
+        { age_range: '46-55', count: 1678 },
+        { age_range: '56-60', count: 501 }
+      ],
+      education_distribution: [
+        { education: 'Primary', count: 2345 },
+        { education: 'Secondary', count: 3456 },
+        { education: 'Higher Secondary', count: 2890 },
+        { education: 'Graduate', count: 2456 },
+        { education: 'Post Graduate', count: 1400 }
+      ],
+      income_distribution: [
+        { income_range: '₹0-50k', count: 4567 },
+        { income_range: '₹50-100k', count: 3890 },
+        { income_range: '₹100-150k', count: 2456 },
+        { income_range: '₹150-200k', count: 1234 },
+        { income_range: '₹200k+', count: 400 }
+      ],
+      ai_score_distribution: [
+        { score_range: '0-20', count: 234 },
+        { score_range: '21-40', count: 678 },
+        { score_range: '41-60', count: 2345 },
+        { score_range: '61-80', count: 5678 },
+        { score_range: '81-100', count: 3612 }
+      ],
+      status_distribution: [
+        { status: 'Active', count: 9856 },
+        { status: 'Inactive', count: 1245 },
+        { status: 'Completed', count: 1446 }
+      ],
+      verification_distribution: [
+        { status: 'Verified', count: 10234 },
+        { status: 'Pending', count: 1890 },
+        { status: 'Rejected', count: 423 }
+      ]
+    },
+    projectsAnalytics: {
+      period: period,
+      by_category: [
+        {
+          category: 'income_generation',
+          count: 67,
+          total_budget_allocated: 18000000000,
+          total_budget_utilized: 13500000000,
+          utilization_rate: 75.0
+        },
+        {
+          category: 'skill_development',
+          count: 52,
+          total_budget_allocated: 15600000000,
+          total_budget_utilized: 12480000000,
+          utilization_rate: 80.0
+        },
+        {
+          category: 'infrastructure',
+          count: 37,
+          total_budget_allocated: 11400000000,
+          total_budget_utilized: 8208000000,
+          utilization_rate: 72.0
+        }
+      ],
+      by_status: [
+        { status: 'planned', count: 23 },
+        { status: 'active', count: 89 },
+        { status: 'completed', count: 38 },
+        { status: 'on_hold', count: 6 }
+      ],
+      budget: {
+        total_allocated: 450000000,
+        total_utilized: 342000000,
+        remaining: 108000000,
+        utilization_rate: 76.0,
+        avg_project_budget: 2884615,
+        avg_project_utilization: 2192308
+      },
+      top_projects: [
+        {
+          project_id: 'proj-1',
+          project_name: 'Digital Skills Training Program',
+          category: 'skill_development',
+          target_beneficiaries: 500,
+          enrolled_beneficiaries: 478,
+          enrollment_rate: 95.6
+        },
+        {
+          project_id: 'proj-2',
+          project_name: 'Women Entrepreneurship Initiative',
+          category: 'income_generation',
+          target_beneficiaries: 300,
+          enrolled_beneficiaries: 267,
+          enrollment_rate: 89.0
+        },
+        {
+          project_id: 'proj-3',
+          project_name: 'Rural Infrastructure Development',
+          category: 'infrastructure',
+          target_beneficiaries: 450,
+          enrolled_beneficiaries: 389,
+          enrollment_rate: 86.4
+        }
+      ],
+      summary: {
+        total: 156,
+        active: 89,
+        completed: 38,
+        completion_rate: 24.4
+      }
+    },
+    trends: {
+      metric: 'registrations',
+      period: period,
+      group_by: 'day',
+      data: Array.from({ length: 30 }, (_, i) => ({
+        period: new Date(Date.now() - (29 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        count: Math.floor(Math.random() * 50) + 150 + (i * 2)
+      }))
+    },
+    aiInsights: {
+      generated_at: new Date().toISOString(),
+      role: user?.role || 'central_admin',
+      insights: [
+        {
+          type: 'positive',
+          category: 'AI Eligibility Assessment',
+          message: 'AI accuracy is excellent at 87.3%. The system is effectively identifying eligible beneficiaries.'
+        },
+        {
+          type: 'positive',
+          category: 'Budget Utilization',
+          message: 'Budget utilization rate of 76% is good. Projects are making efficient use of allocated funds.'
+        },
+        {
+          type: 'warning',
+          category: 'Application Processing',
+          message: '234 applications are pending action. Consider expediting the review process to reduce backlog.'
+        },
+        {
+          type: 'alert',
+          category: 'Document Verification',
+          message: '7,823 documents are pending AI verification. Batch processing recommended.'
+        },
+        {
+          type: 'positive',
+          category: 'Project Performance',
+          message: 'Skill Development projects show highest enrollment rate at 95.6%. Excellent community engagement.'
+        }
+      ],
+      recommendations: [
+        'Focus on clearing the 234 pending applications to improve processing time',
+        'Run batch document verification for the 7,823 pending documents',
+        'Replicate success factors from top-performing projects to other initiatives',
+        'Monitor the 6 on-hold projects and provide necessary support',
+        'Continue current AI assessment strategy - 87.3% accuracy is excellent'
+      ],
+      ai_accuracy: {
+        total_assessed: 12547,
+        ai_eligible: 10890,
+        human_verified: 10234,
+        ai_eligibility_rate: 86.8,
+        human_verification_rate: 81.6
+      }
+    }
+  };
 
   // Fetch all analytics data
   const fetchAnalyticsData = async (showRefreshing = false) => {
