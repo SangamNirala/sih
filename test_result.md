@@ -642,7 +642,7 @@ frontend:
   
   - task: "Step Components for Registration Form"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/components/beneficiary/"
     stuck_count: 0
     priority: "high"
@@ -651,6 +651,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Created 6 step components: StepIndicator (progress bar with icons), PersonalInfoStep (name, father name, DOB, gender, phone, email, address), SCCategoryStep (certificate details), EligibilityStep (income, education, occupation, family size with dropdowns), DocumentUploadStep (drag-and-drop file upload with validation), ReviewStep (complete summary with edit buttons)."
+      - working: true
+        agent: "main"
+        comment: "FIXED: DocumentUploadStep error display. Added defensive rendering using IIFE to safely convert error objects to strings before display. Now handles Pydantic validation error objects with {type, loc, msg, input, ctx} format properly. Checks if error is string, object with msg property, or needs JSON stringification."
 
   - task: "Beneficiaries List Page"
     implemented: true
