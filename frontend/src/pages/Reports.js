@@ -339,14 +339,40 @@ const Reports = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Reports</h1>
             <p className="text-gray-600">Generate and download various reports in PDF and Excel formats</p>
           </div>
-          <button
-            onClick={fetchData}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Refresh
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setDemoMode(!demoMode)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                demoMode 
+                  ? 'bg-purple-500 text-white hover:bg-purple-600' 
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              📊 Demo Data
+            </button>
+            <button
+              onClick={fetchData}
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Refresh
+            </button>
+          </div>
         </div>
+
+        {/* Demo Mode Indicator */}
+        {demoMode && (
+          <div className="mb-6 bg-purple-50 border border-purple-200 rounded-lg p-4">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
+                <span className="font-semibold text-purple-900">Demo Mode</span>
+              </div>
+              <span className="text-purple-700">- Showing {demoReports.length} sample reports for showcase purposes</span>
+            </div>
+          </div>
+        )}
 
         {/* Report Templates Grid */}
         <div className="mb-8">
