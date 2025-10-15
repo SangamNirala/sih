@@ -574,6 +574,7 @@ async def recommend_projects(
         
         # Log action
         await audit_logs_collection.insert_one({
+            "log_id": str(uuid.uuid4()),
             "user_id": current_user["user_id"],
             "action": "AI_PROJECT_RECOMMENDATIONS",
             "entity_type": "beneficiary",
