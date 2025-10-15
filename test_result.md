@@ -588,15 +588,18 @@ frontend:
 
   - task: "Register Page"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/Register.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Registration page created with multi-field form (name, email, phone, password, role, state, district), dynamic role-based field requirements (state required for non-central_admin, district required for district_officer/field_worker), password confirmation, validation, error handling, and auto-login after registration."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Role dropdown not showing options. User reported 'no option for select role while registration'. Root cause: Backend was crashing due to missing google-ai-generativelanguage module dependency. The backend imports ai_service.py which imports google.generativeai, which requires google-ai-generativelanguage==0.6.15. When backend crashed, the /api/enums endpoint was unavailable, so the registration page couldn't fetch roles. Solution: 1) Installed missing dependencies: google-ai-generativelanguage==0.6.15, google-api-python-client, tqdm, 2) Fixed version conflict by downgrading from 0.7.0 to 0.6.15 to match google-generativeai requirements, 3) Updated requirements.txt with all required dependencies, 4) Restarted backend successfully. Backend now serves /api/enums correctly with all role options (central_admin, state_officer, district_officer, field_worker, beneficiary). Registration page now displays role dropdown properly."
 
   - task: "Dashboard Page"
     implemented: true
