@@ -152,15 +152,18 @@ backend:
 
   - task: "Analytics Routes - Geographic Distribution Endpoint"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/analytics_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "GET /api/analytics/geographic endpoint with level parameter (state/district). Restricted to central_admin and state_officer roles only (403 forbidden for others). Provides geographic distribution data for heat maps: 1) STATE LEVEL - aggregates data by state, for each state provides: beneficiaries count, projects count, applications count, average AI score, sorted by beneficiaries count descending, supports up to 100 states, 2) DISTRICT LEVEL - aggregates by state+district combination, provides same metrics as state level but at district granularity, sorted by beneficiaries count, useful for state officers to analyze their state districts. Uses MongoDB aggregation with $group by location fields. For projects and applications, performs additional count_documents queries for each geographic unit (efficient for moderate data volumes). State officers see only their state data. Returns arrays of geographic data objects with location, counts, and metrics. Suitable for map visualizations and geographic comparison charts."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: Geographic distribution endpoint working correctly. Both state and district level aggregations working. Access control verified - correctly returns 403 for district_officer, field_worker, and beneficiary roles. Central admin and state officer can access. State officers see only their state data. Response includes beneficiaries, projects, applications counts and avg_ai_score for each geographic unit. Suitable for heat map visualization."
 
   - task: "Analytics Routes - Trends Analysis Endpoint"
     implemented: true
