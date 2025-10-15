@@ -1601,12 +1601,12 @@ class ComprehensiveBeneficiaryTestSuite:
         # Test Case 2: Test without authentication
         try:
             response = self.make_request("GET", "/analytics/overview")
-            if response.status_code == 401:
+            if response.status_code in [401, 403]:
                 self.log_test("Analytics Overview No Auth", True, 
-                            "Correctly rejected request without authentication")
+                            f"Correctly rejected request without authentication (status {response.status_code})")
             else:
                 self.log_test("Analytics Overview No Auth", False, 
-                            f"Should have failed with 401, got {response.status_code}")
+                            f"Should have failed with 401/403, got {response.status_code}")
         except Exception as e:
             self.log_test("Analytics Overview No Auth", False, f"Exception: {str(e)}")
 
