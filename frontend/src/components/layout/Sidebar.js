@@ -70,6 +70,12 @@ const Sidebar = () => {
       roles: ['central_admin', 'state_officer', 'district_officer', 'field_worker'],
     },
     {
+      title: 'Fraud Alerts',
+      path: '/fraud-alerts',
+      icon: Shield,
+      roles: ['central_admin', 'state_officer', 'district_officer'],
+    },
+    {
       title: 'Reports',
       path: '/reports',
       icon: FileSpreadsheet,
