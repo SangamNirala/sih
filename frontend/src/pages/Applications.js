@@ -317,6 +317,7 @@ const Applications = () => {
     { id: 'district_review', label: 'District Review', icon: Briefcase, color: 'bg-orange-100 border-orange-300' },
     { id: 'state_approval', label: 'State Approval', icon: CheckCircle, color: 'bg-yellow-100 border-yellow-300' },
     { id: 'approved', label: 'Approved', icon: CheckCircle, color: 'bg-green-100 border-green-300' },
+    { id: 'rejected', label: 'Rejected', icon: CheckCircle, color: 'bg-red-100 border-red-300' },
   ];
 
   useEffect(() => {
