@@ -273,23 +273,23 @@ const FraudAlerts = () => {
         </div>
 
         {/* Alerts List */}
-        {loading ? (
+        {loading && !showDemoData ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
             <p className="text-gray-600 mt-4">Loading fraud alerts...</p>
           </div>
-        ) : error ? (
+        ) : error && !showDemoData ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
             {error}
           </div>
-        ) : alerts.length === 0 ? (
+        ) : (showDemoData ? demoAlerts : alerts).length === 0 ? (
           <div className="bg-white rounded-lg shadow-md p-12 text-center">
             <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-600">No fraud alerts found</p>
           </div>
         ) : (
           <div className="grid gap-4">
-            {alerts.map((alert) => {
+            {(showDemoData ? demoAlerts : alerts).map((alert) => {
               return (
                 <div key={alert.beneficiary_id} className={`bg-white rounded-lg shadow-md p-6 border-l-4 ${getBorderColor(alert.alert_level)}`}>
                   <div className="flex items-start justify-between">
