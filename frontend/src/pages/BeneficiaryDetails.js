@@ -474,6 +474,11 @@ const BeneficiaryDetails = () => {
               </div>
             )}
 
+            {/* Project Recommendations Tab */}
+            {activeTab === 'recommendations' && (
+              <ProjectRecommendationsTab beneficiaryId={beneficiary.beneficiary_id} />
+            )}
+
             {/* Documents Tab */}
             {activeTab === 'documents' && (
               <div className="space-y-6">
