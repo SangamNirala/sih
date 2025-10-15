@@ -412,7 +412,14 @@ const Reports = () => {
 
         {/* Generated Reports List */}
         <div>
-          <h2 className="text-xl font-semibold mb-4">Generated Reports ({reports.length})</h2>
+          <div className="flex items-center gap-3 mb-4">
+            <h2 className="text-xl font-semibold">Generated Reports ({reports.length})</h2>
+            {demoMode && (
+              <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full font-medium">
+                Demo Mode
+              </span>
+            )}
+          </div>
           <div className="bg-white rounded-lg shadow-md overflow-hidden">
             {reports.length === 0 ? (
               <div className="text-center py-12">
