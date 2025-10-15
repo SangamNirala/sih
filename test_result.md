@@ -590,7 +590,7 @@ frontend:
     implemented: true
     working: true
     file: "/app/frontend/src/pages/Register.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
@@ -600,6 +600,9 @@ frontend:
       - working: true
         agent: "main"
         comment: "FIXED: Role dropdown not showing options. User reported 'no option for select role while registration'. Root cause: Backend was crashing due to missing google-ai-generativelanguage module dependency. The backend imports ai_service.py which imports google.generativeai, which requires google-ai-generativelanguage==0.6.15. When backend crashed, the /api/enums endpoint was unavailable, so the registration page couldn't fetch roles. Solution: 1) Installed missing dependencies: google-ai-generativelanguage==0.6.15, google-api-python-client, tqdm, 2) Fixed version conflict by downgrading from 0.7.0 to 0.6.15 to match google-generativeai requirements, 3) Updated requirements.txt with all required dependencies, 4) Restarted backend successfully. Backend now serves /api/enums correctly with all role options (central_admin, state_officer, district_officer, field_worker, beneficiary). Registration page now displays role dropdown properly."
+      - working: true
+        agent: "main"
+        comment: "FIXED AGAIN: Role dropdown empty after previous bug fixes. User reported 'can't choose role options' after React error fixes were deployed. Root cause: Backend crashed on startup due to missing Google AI dependencies cascade (google-api-core, grpcio, grpcio-status, httplib2, pyparsing). When backend crashes, /api/enums endpoint unavailable, causing empty role dropdown. Solution: 1) Installed google-api-core==2.26.0 (core Google API client library), 2) Installed grpcio==1.75.1 and grpcio-status==1.71.2 (gRPC libraries for Google services), 3) Installed httplib2==0.31.0 and pyparsing==3.2.5 (HTTP/parsing utilities), 4) Downgraded protobuf from 6.32.1 to 5.29.5 to resolve version conflicts, 5) Updated requirements.txt with all dependencies, 6) Restarted backend successfully. Verified /api/enums endpoint now returns all roles correctly. Registration page role dropdown now working."
 
   - task: "Dashboard Page"
     implemented: true
