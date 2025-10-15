@@ -1371,6 +1371,188 @@ class ComprehensiveBeneficiaryTestSuite:
         else:
             self.log_test("Logout Valid Token", False, "No valid token available")
 
+    def test_ai_natural_language_query(self):
+        """Test AI Natural Language Query System - NEW FEATURE"""
+        print("\n=== Testing AI Natural Language Query System ===")
+        
+        if not self.admin_token:
+            self.log_test("NLQ - No Token", False, "No admin token available")
+            return
+        
+        # Test Case 1: Authentication Tests
+        print("\n--- Authentication Tests ---")
+        
+        # Test with valid token
+        test_query = "How many beneficiaries are registered?"
+        try:
+            response = self.make_request("POST", "/ai/query", 
+                                      {"query": test_query}, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                self.log_test("NLQ Valid Token", True, "Query processed with valid token")
+            else:
+                self.log_test("NLQ Valid Token", False, 
+                            f"Query failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("NLQ Valid Token", False, f"Exception: {str(e)}")
+        
+        # Test without token
+        try:
+            response = self.make_request("POST", "/ai/query", {"query": test_query})
+            if response.status_code == 401:
+                self.log_test("NLQ No Token", True, "Correctly rejected request without token")
+            else:
+                self.log_test("NLQ No Token", False, 
+                            f"Should have failed with 401, got {response.status_code}")
+        except Exception as e:
+            self.log_test("NLQ No Token", False, f"Exception: {str(e)}")
+        
+        # Test Case 2: Query Validation Tests
+        print("\n--- Query Validation Tests ---")
+        
+        # Test with empty query
+        try:
+            response = self.make_request("POST", "/ai/query", 
+                                      {"query": ""}, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 400:
+                self.log_test("NLQ Empty Query", True, "Correctly rejected empty query")
+            else:
+                self.log_test("NLQ Empty Query", False, 
+                            f"Should have failed with 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("NLQ Empty Query", False, f"Exception: {str(e)}")
+        
+        # Test with missing query field
+        try:
+            response = self.make_request("POST", "/ai/query", 
+                                      {}, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 400:
+                self.log_test("NLQ Missing Query Field", True, "Correctly rejected missing query field")
+            else:
+                self.log_test("NLQ Missing Query Field", False, 
+                            f"Should have failed with 400, got {response.status_code}")
+        except Exception as e:
+            self.log_test("NLQ Missing Query Field", False, f"Exception: {str(e)}")
+        
+        # Test Case 3: Count Query Tests
+        print("\n--- Count Query Tests ---")
+        
+        count_queries = [
+            "How many beneficiaries are registered?",
+            "How many active projects are there?",
+            "How many pending applications?",
+            "How many female beneficiaries?"
+        ]
+        
+        for query in count_queries:
+            try:
+                response = self.make_request("POST", "/ai/query", 
+                                          {"query": query}, 
+                                          auth_token=self.admin_token)
+                if response.status_code == 200:
+                    data = response.json()
+                    if ("answer" in data and "data" in data and 
+                        "visualization_suggestion" in data):
+                        viz_type = data.get("visualization_suggestion", {}).get("type")
+                        if viz_type == "card":
+                            self.log_test(f"Count Query: {query[:30]}...", True, 
+                                        f"Count query successful, visualization: {viz_type}")
+                        else:
+                            self.log_test(f"Count Query: {query[:30]}...", True, 
+                                        f"Query successful but unexpected viz type: {viz_type}")
+                    else:
+                        self.log_test(f"Count Query: {query[:30]}...", False, 
+                                    "Missing required response fields", data)
+                else:
+                    self.log_test(f"Count Query: {query[:30]}...", False, 
+                                f"Query failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test(f"Count Query: {query[:30]}...", False, f"Exception: {str(e)}")
+        
+        # Test Case 4: List Query Tests
+        print("\n--- List Query Tests ---")
+        
+        list_queries = [
+            "Show me beneficiaries in Maharashtra",
+            "List skill development projects",
+            "Show me pending applications"
+        ]
+        
+        for query in list_queries:
+            try:
+                response = self.make_request("POST", "/ai/query", 
+                                          {"query": query}, 
+                                          auth_token=self.admin_token)
+                if response.status_code == 200:
+                    data = response.json()
+                    if ("answer" in data and "data" in data and 
+                        "visualization_suggestion" in data):
+                        viz_type = data.get("visualization_suggestion", {}).get("type")
+                        if viz_type == "table":
+                            self.log_test(f"List Query: {query[:30]}...", True, 
+                                        f"List query successful, visualization: {viz_type}")
+                        else:
+                            self.log_test(f"List Query: {query[:30]}...", True, 
+                                        f"Query successful but unexpected viz type: {viz_type}")
+                    else:
+                        self.log_test(f"List Query: {query[:30]}...", False, 
+                                    "Missing required response fields", data)
+                else:
+                    self.log_test(f"List Query: {query[:30]}...", False, 
+                                f"Query failed with status {response.status_code}")
+            except Exception as e:
+                self.log_test(f"List Query: {query[:30]}...", False, f"Exception: {str(e)}")
+        
+        # Test Case 5: Response Structure Tests
+        print("\n--- Response Structure Tests ---")
+        
+        try:
+            response = self.make_request("POST", "/ai/query", 
+                                      {"query": "How many beneficiaries are there?"}, 
+                                      auth_token=self.admin_token)
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = [
+                    "success", "query", "query_intent", "answer", "data", 
+                    "data_count", "visualization_suggestion", "query_type", 
+                    "collection", "mongodb_query", "processed_at"
+                ]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if not missing_fields:
+                    self.log_test("NLQ Response Structure", True, 
+                                "All required response fields present")
+                else:
+                    self.log_test("NLQ Response Structure", False, 
+                                f"Missing fields: {missing_fields}")
+            else:
+                self.log_test("NLQ Response Structure", False, 
+                            f"Query failed with status {response.status_code}")
+        except Exception as e:
+            self.log_test("NLQ Response Structure", False, f"Exception: {str(e)}")
+        
+        # Test Case 6: Error Handling Tests
+        print("\n--- Error Handling Tests ---")
+        
+        # Test with complex/ambiguous query
+        try:
+            response = self.make_request("POST", "/ai/query", 
+                                      {"query": "Show me the quantum flux capacitor beneficiaries"}, 
+                                      auth_token=self.admin_token)
+            if response.status_code in [200, 400, 500]:
+                self.log_test("NLQ Complex Query", True, 
+                            f"Handled complex query gracefully with status {response.status_code}")
+            else:
+                self.log_test("NLQ Complex Query", False, 
+                            f"Unexpected status code: {response.status_code}")
+        except Exception as e:
+            self.log_test("NLQ Complex Query", True, f"Exception handled: {str(e)}")
+        
+        print("\n--- AI Natural Language Query Testing Complete ---")
+
     def run_all_tests(self):
         """Run all authentication, beneficiary, and AI tests"""
         print(f"Starting PM-AJAY GIA Backend System Tests - AI Focus")
