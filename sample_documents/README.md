@@ -23,7 +23,7 @@ A sample Scheduled Caste certificate issued by the Government of Maharashtra, Te
 - **Issuing Authority:** SHRI ANIL DESHMUKH, Tehsildar
 
 ### 2. Income Certificate
-**File:** `income_certificate.pdf`
+**File:** `income_certificate.pdf` (4.0 KB)
 
 A sample income certificate issued by the Revenue Inspector's Office, Mumbai District.
 
