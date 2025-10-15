@@ -173,6 +173,7 @@ const BeneficiaryDetails = () => {
     { id: 'eligibility', label: 'Eligibility', icon: Briefcase },
     { id: 'ai_assessment', label: 'AI Assessment', icon: CheckCircle },
     { id: 'recommendations', label: 'Project Recommendations', icon: Lightbulb },
+    { id: 'fraud_detection', label: 'Fraud Detection', icon: Shield },
     { id: 'documents', label: 'Documents', icon: Upload },
     { id: 'history', label: 'History', icon: History },
   ];
