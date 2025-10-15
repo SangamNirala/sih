@@ -323,30 +323,44 @@ const Analytics = () => {
       }
       setError(null);
 
-      // Fetch all analytics in parallel
-      const [
-        overviewData,
-        beneficiariesData,
-        projectsData,
-        trendsData,
-        insightsData,
-      ] = await Promise.all([
-        analyticsAPI.getOverview(),
-        analyticsAPI.getBeneficiariesAnalytics(period),
-        analyticsAPI.getProjectsAnalytics(period),
-        analyticsAPI.getTrends('registrations', period, 'day'),
-        analyticsAPI.getAIInsights(),
-      ]);
+      if (demoMode) {
+        // Use demo data
+        setTimeout(() => {
+          setOverview(demoData.overview);
+          setBeneficiariesAnalytics(demoData.beneficiariesAnalytics);
+          setProjectsAnalytics(demoData.projectsAnalytics);
+          setTrends(demoData.trends);
+          setAIInsights(demoData.aiInsights);
+          setLoading(false);
+          setRefreshing(false);
+        }, 500);
+      } else {
+        // Fetch real data from API
+        const [
+          overviewData,
+          beneficiariesData,
+          projectsData,
+          trendsData,
+          insightsData,
+        ] = await Promise.all([
+          analyticsAPI.getOverview(),
+          analyticsAPI.getBeneficiariesAnalytics(period),
+          analyticsAPI.getProjectsAnalytics(period),
+          analyticsAPI.getTrends('registrations', period, 'day'),
+          analyticsAPI.getAIInsights(),
+        ]);
 
-      setOverview(overviewData);
-      setBeneficiariesAnalytics(beneficiariesData);
-      setProjectsAnalytics(projectsData);
-      setTrends(trendsData);
-      setAIInsights(insightsData);
+        setOverview(overviewData);
+        setBeneficiariesAnalytics(beneficiariesData);
+        setProjectsAnalytics(projectsData);
+        setTrends(trendsData);
+        setAIInsights(insightsData);
+        setLoading(false);
+        setRefreshing(false);
+      }
     } catch (err) {
       console.error('Error fetching analytics:', err);
       setError(err.response?.data?.detail || 'Failed to load analytics data');
-    } finally {
       setLoading(false);
       setRefreshing(false);
     }
@@ -354,7 +368,11 @@ const Analytics = () => {
 
   useEffect(() => {
     fetchAnalyticsData();
-  }, [period]);
+  }, [period, demoMode]);
+
+  const toggleDemoMode = () => {
+    setDemoMode(!demoMode);
+  };
 
   const handleRefresh = () => {
     fetchAnalyticsData(true);
