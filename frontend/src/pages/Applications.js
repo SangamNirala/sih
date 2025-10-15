@@ -446,6 +446,14 @@ const Applications = () => {
                         </div>
                       )}
 
+                      {app.workflow_status === 'rejected' && app.rejection_reason && (
+                        <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded">
+                          <p className="text-xs text-red-800">
+                            <span className="font-semibold">Reason:</span> {app.rejection_reason.substring(0, 80)}...
+                          </p>
+                        </div>
+                      )}
+
                       <div className="mt-3 flex justify-between items-center">
                         <span className="text-xs text-gray-500">
                           {new Date(app.submitted_at).toLocaleDateString()}
