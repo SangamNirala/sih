@@ -231,36 +231,69 @@ const Projects = () => {
   useEffect(() => {
     fetchProjects();
     fetchStatistics();
-  }, [filters, pagination, searchTerm]);
+  }, [filters, pagination, searchTerm, demoMode]);
   
   const fetchProjects = async () => {
     setLoading(true);
     setError(null);
     
     try {
-      const params = {
-        ...filters,
-        search: searchTerm || undefined,
-        skip: pagination.skip,
-        limit: pagination.limit
-      };
-      
-      const result = await projectsAPI.list(params);
-      setProjects(result.projects || []);
+      if (demoMode) {
+        // Use demo data with filtering
+        setTimeout(() => {
+          let filteredProjects = [...demoProjects];
+          
+          // Apply filters
+          if (filters.category) {
+            filteredProjects = filteredProjects.filter(p => p.category === filters.category);
+          }
+          if (filters.status) {
+            filteredProjects = filteredProjects.filter(p => p.status === filters.status);
+          }
+          if (searchTerm) {
+            const search = searchTerm.toLowerCase();
+            filteredProjects = filteredProjects.filter(p => 
+              p.project_name.toLowerCase().includes(search) ||
+              p.description.toLowerCase().includes(search)
+            );
+          }
+          
+          setProjects(filteredProjects);
+          setLoading(false);
+        }, 300);
+      } else {
+        const params = {
+          ...filters,
+          search: searchTerm || undefined,
+          skip: pagination.skip,
+          limit: pagination.limit
+        };
+        
+        const result = await projectsAPI.list(params);
+        setProjects(result.projects || []);
+        setLoading(false);
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to load projects');
-    } finally {
       setLoading(false);
     }
   };
   
   const fetchStatistics = async () => {
     try {
-      const result = await projectsAPI.getStatistics(filters.state, filters.district);
-      setStats(result.statistics);
+      if (demoMode) {
+        setStats(demoStats);
+      } else {
+        const result = await projectsAPI.getStatistics(filters.state, filters.district);
+        setStats(result.statistics);
+      }
     } catch (err) {
       console.error('Failed to load statistics:', err);
     }
+  };
+
+  const toggleDemoMode = () => {
+    setDemoMode(!demoMode);
   };
   
   const handleFilterChange = (key, value) => {
