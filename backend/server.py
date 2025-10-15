@@ -206,6 +206,9 @@ from ai_routes import ai_router
 # Import projects routes
 from projects_routes import projects_router
 
+# Import applications routes
+from applications_routes import applications_router
+
 # Include auth router in api_router FIRST
 api_router.include_router(auth_router)
 
@@ -220,6 +223,9 @@ api_router.include_router(ai_router)
 
 # Include projects router
 api_router.include_router(projects_router)
+
+# Include applications router
+api_router.include_router(applications_router)
 
 # Then include api_router in the main app
 app.include_router(api_router)
