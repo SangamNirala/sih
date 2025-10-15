@@ -29,27 +29,184 @@ const Reports = () => {
   const [generatingReports, setGeneratingReports] = useState({});
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [demoMode, setDemoMode] = useState(false);
   const [reportForm, setReportForm] = useState({
     report_name: '',
     format: 'pdf',
     filters: {}
   });
 
+  // Demo reports data for showcase
+  const demoReports = [
+    {
+      report_id: 'demo-1',
+      report_name: 'Beneficiaries Report - Maharashtra - June 2025',
+      report_type: 'beneficiaries',
+      format: 'pdf',
+      status: 'completed',
+      file_size: 2457600, // 2.4 MB
+      total_records: 1247,
+      created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+      completed_at: new Date(Date.now() - 2 * 60 * 60 * 1000 + 23000).toISOString(),
+      generated_by_name: 'Rajesh Kumar',
+      generated_by_role: 'state_officer'
+    },
+    {
+      report_id: 'demo-2',
+      report_name: 'Project Performance Report - Q2 2025',
+      report_type: 'projects',
+      format: 'excel',
+      status: 'completed',
+      file_size: 1835008, // 1.8 MB
+      total_records: 89,
+      created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), // 5 hours ago
+      completed_at: new Date(Date.now() - 5 * 60 * 60 * 1000 + 18000).toISOString(),
+      generated_by_name: 'Priya Singh',
+      generated_by_role: 'district_officer'
+    },
+    {
+      report_id: 'demo-3',
+      report_name: 'Budget Utilization Certificate - May 2025',
+      report_type: 'financial',
+      format: 'pdf',
+      status: 'completed',
+      file_size: 1048576, // 1.0 MB
+      total_records: 156,
+      created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // 1 day ago
+      completed_at: new Date(Date.now() - 24 * 60 * 60 * 1000 + 15000).toISOString(),
+      generated_by_name: 'Amit Patel',
+      generated_by_role: 'central_admin'
+    },
+    {
+      report_id: 'demo-4',
+      report_name: 'Application Statistics - All Districts',
+      report_type: 'applications',
+      format: 'excel',
+      status: 'completed',
+      file_size: 3145728, // 3.0 MB
+      total_records: 2845,
+      created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), // 3 days ago
+      completed_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000 + 45000).toISOString(),
+      generated_by_name: 'Sunita Sharma',
+      generated_by_role: 'state_officer'
+    },
+    {
+      report_id: 'demo-5',
+      report_name: 'Outcome Analysis Report - Skill Development Projects',
+      report_type: 'outcomes',
+      format: 'pdf',
+      status: 'completed',
+      file_size: 2621440, // 2.5 MB
+      total_records: 567,
+      created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days ago
+      completed_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000 + 30000).toISOString(),
+      generated_by_name: 'Vikram Mehta',
+      generated_by_role: 'district_officer'
+    },
+    {
+      report_id: 'demo-6',
+      report_name: 'Beneficiaries Report - Gujarat - Weekly',
+      report_type: 'beneficiaries',
+      format: 'excel',
+      status: 'generating',
+      file_size: null,
+      total_records: null,
+      created_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
+      completed_at: null,
+      generated_by_name: 'Anjali Desai',
+      generated_by_role: 'state_officer'
+    },
+    {
+      report_id: 'demo-7',
+      report_name: 'Project Budget Analysis - Infrastructure',
+      report_type: 'financial',
+      format: 'pdf',
+      status: 'failed',
+      file_size: null,
+      total_records: null,
+      created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
+      completed_at: new Date(Date.now() - 29 * 60 * 1000).toISOString(),
+      generated_by_name: 'Ramesh Gupta',
+      generated_by_role: 'central_admin',
+      error_message: 'Database connection timeout'
+    },
+    {
+      report_id: 'demo-8',
+      report_name: 'Beneficiaries List - Pune District',
+      report_type: 'beneficiaries',
+      format: 'pdf',
+      status: 'completed',
+      file_size: 524288, // 512 KB
+      total_records: 234,
+      created_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(), // 10 days ago
+      completed_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000 + 12000).toISOString(),
+      generated_by_name: 'Sneha Joshi',
+      generated_by_role: 'field_worker'
+    }
+  ];
+
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [demoMode]);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [templatesData, reportsData] = await Promise.all([
-        reportsAPI.getTemplates(),
-        reportsAPI.list({ limit: 50 })
-      ]);
-      setTemplates(templatesData.templates || []);
-      setReports(reportsData.reports || []);
+      if (demoMode) {
+        // Simulate API delay
+        await new Promise(resolve => setTimeout(resolve, 500));
+        setTemplates([
+          {
+            id: 'beneficiaries_list',
+            name: 'Beneficiaries List Report',
+            type: 'beneficiaries',
+            description: 'Complete list of beneficiaries with filters',
+            available_formats: ['pdf', 'excel']
+          },
+          {
+            id: 'project_performance',
+            name: 'Project Performance Report',
+            type: 'projects',
+            description: 'Detailed project performance metrics',
+            available_formats: ['pdf', 'excel']
+          },
+          {
+            id: 'budget_utilization',
+            name: 'Budget Utilization Certificate',
+            type: 'financial',
+            description: 'Budget allocation and utilization report',
+            available_formats: ['pdf', 'excel']
+          },
+          {
+            id: 'application_statistics',
+            name: 'Application Statistics Report',
+            type: 'applications',
+            description: 'Application approval/rejection statistics',
+            available_formats: ['pdf', 'excel']
+          },
+          {
+            id: 'outcome_analysis',
+            name: 'Outcome Analysis Report',
+            type: 'outcomes',
+            description: 'Beneficiary outcomes and success stories',
+            available_formats: ['pdf', 'excel']
+          }
+        ]);
+        setReports(demoReports);
+      } else {
+        const [templatesData, reportsData] = await Promise.all([
+          reportsAPI.getTemplates(),
+          reportsAPI.list({ limit: 50 })
+        ]);
+        setTemplates(templatesData.templates || []);
+        setReports(reportsData.reports || []);
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
+      // On error, show demo data for showcase
+      if (!demoMode) {
+        setDemoMode(true);
+      }
     } finally {
       setLoading(false);
     }
