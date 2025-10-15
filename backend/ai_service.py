@@ -386,7 +386,7 @@ async def verify_document(
         
         # Add metadata
         verification_result["verified_at"] = datetime.now(timezone.utc).isoformat()
-        verification_result["model_used"] = "gemini-1.5-pro-vision"
+        verification_result["model_used"] = "gemini-2.0-flash-vision"
         verification_result["document_type"] = doc_type
         
         # Validate confidence score
