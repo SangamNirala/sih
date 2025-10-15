@@ -25,6 +25,7 @@ import Documents from './pages/Documents';
 import Analytics from './pages/Analytics';
 import Reports from './pages/Reports';
 import Profile from './pages/Profile';
+import AIQuery from './pages/AIQuery';
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
