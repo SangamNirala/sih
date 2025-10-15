@@ -1384,11 +1384,12 @@ class ComprehensiveBeneficiaryTestSuite:
 
 def main():
     """Main function to run tests"""
-    print("PM-AJAY GIA Backend System Test Suite")
+    print("PM-AJAY GIA AI Assessment Test Suite")
+    print("Testing Gemini 2.0 Flash Model Integration")
     print("=" * 60)
     
     # Initialize test suite
-    test_suite = BeneficiaryTestSuite()
+    test_suite = ComprehensiveBeneficiaryTestSuite()
     
     # Run all tests
     success = test_suite.run_all_tests()
