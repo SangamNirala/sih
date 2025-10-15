@@ -88,10 +88,26 @@ function App() {
             }
           />
           <Route
+            path="/projects/create"
+            element={
+              <ProtectedRoute roles={['central_admin', 'state_officer', 'district_officer']}>
+                <ProjectCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/projects/:id"
             element={
               <ProtectedRoute roles={['central_admin', 'state_officer', 'district_officer']}>
                 <ProjectDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/projects/:id/edit"
+            element={
+              <ProtectedRoute roles={['central_admin', 'state_officer', 'district_officer']}>
+                <ProjectCreate />
               </ProtectedRoute>
             }
           />
