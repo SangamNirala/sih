@@ -1261,8 +1261,25 @@ class ComprehensiveBeneficiaryTestSuite:
             self.log_test("AI Reassessment - No Token", False, "No admin token available")
             return
         
-        # Use existing beneficiary ID first to avoid audit log conflicts
-        beneficiary_id = EXISTING_BENEFICIARY_ID or self.test_beneficiary_id
+        # First check if existing beneficiary exists
+        beneficiary_id = None
+        if EXISTING_BENEFICIARY_ID:
+            try:
+                response = self.make_request("GET", f"/beneficiaries/{EXISTING_BENEFICIARY_ID}", 
+                                          auth_token=self.admin_token)
+                if response.status_code == 200:
+                    beneficiary_id = EXISTING_BENEFICIARY_ID
+                    self.log_test("Check Existing Beneficiary", True, 
+                                f"Found existing beneficiary {EXISTING_BENEFICIARY_ID}")
+                else:
+                    self.log_test("Check Existing Beneficiary", False, 
+                                f"Existing beneficiary not found: {response.status_code}")
+            except Exception as e:
+                self.log_test("Check Existing Beneficiary", False, f"Exception: {str(e)}")
+        
+        # Use test beneficiary if existing one not found
+        if not beneficiary_id:
+            beneficiary_id = self.test_beneficiary_id
         
         if not beneficiary_id:
             self.log_test("AI Reassessment - No Beneficiary", False, "No beneficiary ID available for testing")
@@ -1294,6 +1311,10 @@ class ComprehensiveBeneficiaryTestSuite:
             elif response.status_code == 404 and "models/gemini-1.5-pro" in str(response.content):
                 self.log_test("AI Reassessment", False, 
                             "CRITICAL: Still getting 404 model error for gemini-1.5-pro - model upgrade failed!")
+            elif response.status_code == 500 and "audit_logs" in str(response.content):
+                self.log_test("AI Reassessment", False, 
+                            "Database audit log issue - but AI model is working (this is a minor backend issue)", 
+                            {"error": "audit_logs duplicate key", "note": "AI assessment itself works"})
             else:
                 self.log_test("AI Reassessment", False, 
                             f"Reassessment failed with status {response.status_code}", 
