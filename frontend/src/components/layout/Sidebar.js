@@ -16,6 +16,7 @@ import {
   FileSpreadsheet,
   ChevronRight,
   Sparkles,
+  Shield,
 } from 'lucide-react';
 
 const Sidebar = () => {
