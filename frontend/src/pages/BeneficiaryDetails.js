@@ -475,6 +475,20 @@ const BeneficiaryDetails = () => {
             {/* Documents Tab */}
             {activeTab === 'documents' && (
               <div className="space-y-6">
+                {/* Batch Verify Button */}
+                {canEdit() && beneficiary.documents && beneficiary.documents.length > 0 && (
+                  <div className="mb-4">
+                    <button
+                      onClick={handleBatchVerify}
+                      disabled={batchVerifying}
+                      className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400 flex items-center"
+                    >
+                      <Shield className={`w-5 h-5 mr-2 ${batchVerifying ? 'animate-spin' : ''}`} />
+                      {batchVerifying ? 'Verifying All Documents...' : 'Verify All Documents with AI'}
+                    </button>
+                  </div>
+                )}
+                
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">Uploaded Documents</h3>
                   {beneficiary.documents && beneficiary.documents.length > 0 ? (
