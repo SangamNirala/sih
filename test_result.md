@@ -777,11 +777,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Beneficiary Registration Endpoint"
-    - "Beneficiaries List Endpoint"
-    - "Get Beneficiary By ID Endpoint"
-    - "Update Beneficiary Endpoint"
-    - "Verify Beneficiary Endpoint"
+    - "AI Document Verification Service"
+    - "AI Document Verification Endpoints"
+    - "DocumentVerificationCard Component"
+    - "Documents Page AI Verification"
+    - "BeneficiaryDetails Batch Verification"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
