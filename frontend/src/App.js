@@ -114,12 +114,28 @@ function App() {
             }
           />
 
-          {/* Applications Route */}
+          {/* Applications Routes */}
           <Route
             path="/applications"
             element={
               <ProtectedRoute>
                 <Applications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/applications/submit"
+            element={
+              <ProtectedRoute roles={['central_admin', 'state_officer', 'district_officer', 'field_worker']}>
+                <ApplicationSubmit />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/applications/:id"
+            element={
+              <ProtectedRoute>
+                <ApplicationDetails />
               </ProtectedRoute>
             }
           />
