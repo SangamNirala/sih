@@ -26,6 +26,7 @@ import Analytics from './pages/Analytics';
 import Reports from './pages/Reports';
 import Profile from './pages/Profile';
 import AIQuery from './pages/AIQuery';
+import FraudAlerts from './pages/FraudAlerts';
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
