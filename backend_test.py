@@ -1261,8 +1261,8 @@ class ComprehensiveBeneficiaryTestSuite:
             self.log_test("AI Reassessment - No Token", False, "No admin token available")
             return
         
-        # Use existing beneficiary ID or the test beneficiary we created
-        beneficiary_id = self.test_beneficiary_id or EXISTING_BENEFICIARY_ID
+        # Use existing beneficiary ID first to avoid audit log conflicts
+        beneficiary_id = EXISTING_BENEFICIARY_ID or self.test_beneficiary_id
         
         if not beneficiary_id:
             self.log_test("AI Reassessment - No Beneficiary", False, "No beneficiary ID available for testing")
