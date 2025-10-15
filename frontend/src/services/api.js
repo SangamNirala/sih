@@ -448,6 +448,17 @@ export const aiAPI = {
     });
     return response.data;
   },
+
+  /**
+   * Get AI-powered project recommendations for beneficiary
+   */
+  recommendProjects: async (beneficiaryId, topN = 10) => {
+    const response = await api.post('/ai/recommend-projects', {
+      beneficiary_id: beneficiaryId,
+      top_n: topN,
+    });
+    return response.data;
+  },
 };
 
 export default api;
